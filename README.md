@@ -63,15 +63,7 @@ tar -xzf ServerInstaller-ubuntu-amd64.tar.gz
 5. 设置并发数、连接/执行超时及 SHA256 校验，点击开始。
 6. 在「执行进度」选择机器查看实时输出；结束后在「执行记录」查看完整日志或导出 CSV。
 
-```mermaid
-flowchart LR
-    A[选择模板 / 自定义安装] --> B[输入本次目标和认证]
-    B --> C[选择脚本与可选附件]
-    C --> D[并发执行]
-    D --> E[实时状态与输出]
-    E --> F[SQLite 执行记录]
-    E --> G[Check 自定义命令]
-```
+<img src="docs/workflow.png" alt="小猫的安装流程：选好模板、上传文件、多机运行、查看记录" width="960" />
 
 ## 脚本与附件如何落地
 
@@ -95,23 +87,7 @@ flowchart LR
 
 ## 工作原理
 
-<img src="docs/banner.svg" alt="Server Installer — Linux 脚本批量运行器" width="880" />
-
-```mermaid
-flowchart TB
-    UI[Fyne 桌面界面] --> T[模板 / 任务配置]
-    T --> M[Worker Pool · context 取消与超时]
-    M --> W1[目标 A]
-    M --> W2[目标 B]
-    M --> W3[目标 N]
-    W1 & W2 & W3 --> SSH[SSH 连接与认证]
-    SSH --> SFTP[SFTP 上传脚本和附件]
-    SFTP --> SHA[可选远端 SHA256 校验]
-    SHA --> BASH[bash 执行 · stdout / stderr]
-    BASH --> LOG[增量日志与状态快照]
-    LOG --> VIEW[虚拟列表实时预览]
-    LOG --> DB[(本地 SQLite 完整历史)]
-```
+SSH 连接成功后，Worker Pool 为每台机器分别上传文件、按需校验摘要，再使用 bash 执行脚本。状态和输出持续回传到桌面界面，安装结果及完整日志保存在本机 SQLite。
 
 实时预览只读取选中机器的有限日志尾部，完整日志增量写入本地中转文件，批次结束后分块保存到 SQLite。历史完整日志分页读取，避免大量输出导致界面反复重建或大字符串复制。
 
