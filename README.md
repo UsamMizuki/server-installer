@@ -143,7 +143,7 @@ bash build.sh
 
 ### GitHub Actions
 
-[build.yml](.github/workflows/build.yml) 在推送 `main`、推送 `v*` 标签、Pull Request 或手动运行时构建：
+[build.yml](.github/workflows/build.yml) 仅支持手动触发。打开仓库 **Actions → Build desktop apps → Run workflow**，选择分支后确认，即可同时构建 Windows 和 Ubuntu。推送代码、推送标签和 Pull Request 不会自动构建。
 
 - **Windows x64**：Windows 2022 Runner + MinGW，测试后生成带图标的 GUI EXE 和 ZIP。
 - **Ubuntu x64**：Ubuntu 22.04 Runner，安装图形依赖，在 Xvfb 下测试并生成 tar.gz，保留可执行权限。
