@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Server Installer — Linux 脚本批量运行器" width="880" />
+<img src="docs/hero.png" alt="樱花树下，小猫带着服务器一起工作" width="960" />
 
 # Server Installer
 
@@ -94,6 +94,8 @@ flowchart LR
 取消任务会关闭 SSH 会话；已执行的操作不会回滚。脚本启动的后台进程应由脚本自行管理。服务器上的 SSH 审计等系统日志仍按服务器自身配置产生。
 
 ## 工作原理
+
+<img src="docs/banner.svg" alt="Server Installer — Linux 脚本批量运行器" width="880" />
 
 ```mermaid
 flowchart TB
