@@ -1,0 +1,216 @@
+package ui
+
+import (
+	"fmt"
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/widget"
+	"os"
+	"path/filepath"
+	"server-installer/internal/config"
+	"server-installer/internal/task"
+	"server-installer/internal/templates"
+	"strconv"
+	"strings"
+)
+
+func (u *application) applyTemplate(t templates.Template) {
+	u.name.SetText(t.Name)
+	u.script.SetText(t.Script)
+	u.remote.SetText(t.AttachmentDir)
+	u.user.SetText(t.User)
+	u.key.SetText(t.KeyPath)
+	u.password.SetText(t.Password)
+	u.passphrase.SetText(t.Passphrase)
+	u.overrides = map[string]config.Auth{}
+	u.attachments = append([]string(nil), t.Files...)
+	u.files.SetText(strings.Join(t.Files, "\n"))
+	if len(t.Files) == 0 {
+		u.files.SetText("无附件（可直接执行脚本）")
+	}
+	for i, e := range []*widget.Entry{u.concurrency, u.maxConcurrent, u.connectTimeout, u.executeTimeout} {
+		e.SetText(strconv.Itoa([]int{t.Concurrency, t.MaxConcurrency, t.ConnectSeconds, t.ExecuteSeconds}[i]))
+	}
+	u.verify.SetChecked(t.Verify)
+	u.authTabs.SelectIndex(0)
+	if t.UseKey {
+		u.authTabs.SelectIndex(1)
+	}
+	u.useKey = t.UseKey
+}
+func (u *application) templateFromForm() (templates.Template, error) {
+	var values [4]int
+	for i, e := range []*widget.Entry{u.concurrency, u.maxConcurrent, u.connectTimeout, u.executeTimeout} {
+		n, err := strconv.Atoi(e.Text)
+		if err != nil || n < 1 || n > 86400 {
+			return templates.Template{}, fmt.Errorf("执行参数必须为正整数")
+		}
+		values[i] = n
+	}
+	if values[0] > values[1] || values[1] > 128 {
+		return templates.Template{}, fmt.Errorf("并发数不能超过最大并发（最多128）")
+	}
+	if strings.TrimSpace(u.name.Text) == "" {
+		return templates.Template{}, fmt.Errorf("请输入模板名称")
+	}
+	if !strings.EqualFold(filepath.Ext(u.script.Text), ".sh") {
+		return templates.Template{}, fmt.Errorf("请选择 .sh 脚本")
+	}
+	for _, p := range append(append([]string{}, u.attachments...), u.script.Text) {
+		st, err := os.Stat(p)
+		if err != nil {
+			return templates.Template{}, err
+		}
+		if !st.Mode().IsRegular() {
+			return templates.Template{}, fmt.Errorf("不是普通文件：%s", p)
+		}
+	}
+	return templates.Template{Name: strings.TrimSpace(u.name.Text), Password: u.password.Text, Passphrase: u.passphrase.Text, Script: u.script.Text, AttachmentDir: u.remote.Text, User: u.user.Text, KeyPath: u.key.Text, Files: append([]string(nil), u.attachments...), UseKey: u.useKey, Verify: u.verify.Checked, Concurrency: values[0], MaxConcurrency: values[1], ConnectSeconds: values[2], ExecuteSeconds: values[3]}, nil
+}
+func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) fyne.CanvasObject {
+	form := container.NewVBox(widget.NewForm(widget.NewFormItem("模板名称", u.name), widget.NewFormItem("默认用户名", u.user)), u.authenticationFields(), widget.NewLabel("密码与私钥口令随模板保存到本地，执行时自动填入。"))
+	save := widget.NewButton("保存安装模板", func() {
+		t, err := u.templateFromForm()
+		if err != nil {
+			u.err(err)
+			return
+		}
+		persist := func() {
+			file := filepath.Join(u.data, "templates.json")
+			var err error
+			if u.editingName != "" {
+				err = templates.Replace(file, u.editingName, t)
+			} else {
+				err = templates.Save(file, t)
+			}
+			if err != nil {
+				u.err(err)
+				return
+			}
+			u.resetTemplateForm()
+			if u.onTemplateSaved != nil {
+				u.onTemplateSaved()
+			} else {
+				u.owner.navigate(0)
+			}
+		}
+		if u.editingName != "" {
+			persist()
+			return
+		}
+
+		all, err := templates.List(filepath.Join(u.data, "templates.json"))
+		if err != nil {
+			u.err(err)
+			return
+		}
+		for _, old := range all {
+			if old.Name == t.Name {
+				dialog.ShowConfirm("更新模板", "已存在同名模板，是否更新？", func(ok bool) {
+					if ok {
+						persist()
+					}
+				}, u.win)
+				return
+			}
+		}
+		persist()
+	})
+	save.Importance = widget.HighImportance
+	if u.editingName != "" {
+		save.SetText("保存修改")
+	}
+	content := container.NewAppTabs(container.NewTabItem("基本信息", container.NewVScroll(surface(form))), container.NewTabItem("脚本与附件", surface(container.NewBorder(script, nil, nil, nil, files))), container.NewTabItem("执行参数", container.NewVScroll(surface(advanced))))
+	u.editorTabs = content
+	title := "创建安装模板"
+	if u.editingName != "" {
+		title = "编辑安装模板"
+	}
+	return container.NewBorder(heading(title, "保存脚本、附件、认证及执行参数；不执行任务"), inset(container.NewHBox(save), 8), nil, nil, content)
+}
+func (u *application) templateHome() fyne.CanvasObject {
+	list := container.NewVBox()
+	u.refreshHome = func() {
+		list.Objects = nil
+		all, err := templates.List(filepath.Join(u.data, "templates.json"))
+		if err != nil {
+			u.err(err)
+			return
+		}
+		if len(all) == 0 {
+			empty := widget.NewLabel("暂无安装模板，请从左侧“创建模板”添加。")
+			empty.Wrapping = fyne.TextWrapWord
+			list.Add(inset(empty, 16))
+		}
+		for _, item := range all {
+			t := item
+			run := widget.NewButton("执行安装", func() { u.runTemplate(t) })
+			run.Importance = widget.HighImportance
+			remove := widget.NewButton("删除", func() {
+				dialog.ShowConfirm("删除模板", "删除“"+t.Name+"”？脚本文件不会被删除。", func(ok bool) {
+					if ok {
+						if err := templates.Delete(filepath.Join(u.data, "templates.json"), t.Name); err != nil {
+							u.err(err)
+							return
+						}
+						u.refreshHome()
+					}
+				}, u.win)
+			})
+			list.Add(section(t.Name, fmt.Sprintf("脚本：%s  ·  附件 %d 个  ·  并发 %d", filepath.Base(t.Script), len(t.Files), t.Concurrency), container.NewHBox(run, widget.NewButton("编辑", func() { u.editTemplate(t) }), remove)))
+		}
+		list.Refresh()
+	}
+	u.refreshHome()
+	return container.NewVScroll(list)
+}
+func (u *application) runTemplate(t templates.Template) {
+	if u.active {
+		u.err(fmt.Errorf("已有任务运行中，请等待完成或先取消"))
+		return
+	}
+	r := &application{win: u.win, data: u.data, overrides: map[string]config.Auth{}}
+	r.taskPage()
+	r.applyTemplate(t)
+
+	var d *dialog.CustomDialog
+	run := widget.NewButton("开始执行", func() {
+		j, err := r.job()
+		if err == nil {
+			err = task.Validate(j)
+		}
+		if err != nil {
+			u.err(err)
+			return
+		}
+		if u.active {
+			u.err(fmt.Errorf("已有任务运行中"))
+			return
+		}
+		d.Hide()
+		u.launch(j)
+	})
+	run.Importance = widget.HighImportance
+	content := container.NewVBox(widget.NewLabel("模板："+t.Name), widget.NewLabel("目标服务器（每行一个 IP）"), r.targets, widget.NewForm(widget.NewFormItem("登录用户名", r.user)), r.authenticationFields(), widget.NewButton("单机认证覆盖", r.editOverride))
+	d = dialog.NewCustom("执行安装模板", "取消", container.NewBorder(nil, run, nil, nil, container.NewVScroll(content)), u.win)
+	d.Resize(fyne.NewSize(660, 520))
+	d.Show()
+}
+
+func (u *application) resetTemplateForm() {
+	u.applyTemplate(templates.Template{Name: "新安装模板", User: "root", Concurrency: 5, MaxConcurrency: 32, ConnectSeconds: 30, ExecuteSeconds: 1800, Verify: true})
+	u.editingName = ""
+	if u.editorTabs != nil {
+		u.editorTabs.SelectIndex(0)
+	}
+}
+func (u *application) editTemplate(t templates.Template) {
+	draft := &application{win: u.win, data: u.data, owner: u, templateMode: true, editingName: t.Name, overrides: map[string]config.Auth{}}
+	view := draft.taskPage()
+	draft.applyTemplate(t)
+	d := dialog.NewCustom("编辑模板 · "+t.Name, "取消", view, u.win)
+	draft.onTemplateSaved = func() { d.Hide(); u.refreshHome() }
+	d.Resize(fyne.NewSize(820, 560))
+	d.Show()
+}

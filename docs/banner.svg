@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Server Installer Linux 脚本批量运行器">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fff7fa"/><stop offset="1" stop-color="#f8d6e3"/></linearGradient>
+    <linearGradient id="pink" x2="1" y2="1"><stop stop-color="#ce648b"/><stop offset="1" stop-color="#a6325b"/></linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+  <circle cx="1150" cy="10" r="180" fill="#fff" opacity=".35"/>
+  <circle cx="40" cy="360" r="140" fill="#fff" opacity=".4"/>
+  <g font-family="Segoe UI,Arial,Noto Sans CJK SC,sans-serif">
+    <rect x="64" y="54" width="154" height="30" rx="15" fill="#fff"/>
+    <text x="141" y="75" text-anchor="middle" fill="#b83f69" font-size="14" letter-spacing="2">GO · FYNE · SSH</text>
+    <text x="60" y="156" fill="#442b36" font-size="56" font-weight="700">Server Installer</text>
+    <text x="64" y="204" fill="#754b5e" font-size="24">Linux 脚本批量运行器</text>
+    <text x="64" y="247" fill="#946b7e" font-size="17">模板复用 / 并发安装 / 实时输出 / 本地历史</text>
+    <rect x="64" y="279" width="150" height="31" rx="15" fill="#b83f69"/>
+    <text x="139" y="300" text-anchor="middle" fill="#fff" font-size="14">Windows · Ubuntu</text>
+    <g stroke="#c47391" stroke-width="3" fill="none"><path d="M845 180H900V95H950M900 180H950M900 180V265H950"/></g>
+    <rect x="664" y="91" width="188" height="178" rx="18" fill="#fff"/>
+    <rect x="680" y="107" width="156" height="129" rx="10" fill="#442b36"/>
+    <circle cx="695" cy="120" r="3" fill="#efb1c7"/><circle cx="707" cy="120" r="3" fill="#dda5ba"/><circle cx="719" cy="120" r="3" fill="#bf8c9f"/>
+    <text x="695" y="158" fill="#f8bbd0" font-family="monospace" font-size="20">$ bash</text>
+    <text x="695" y="187" fill="#fff7fa" font-family="monospace" font-size="17">install.sh</text>
+    <path d="M696 208h75m-75 9h48" stroke="#997383" stroke-width="3"/>
+    <text x="758" y="256" text-anchor="middle" fill="#946b7e" font-size="12">ONE TASK · MANY HOSTS</text>
+    <g fill="url(#pink)"><rect x="950" y="66" width="146" height="59" rx="12"/><rect x="950" y="151" width="146" height="59" rx="12"/><rect x="950" y="236" width="146" height="59" rx="12"/></g>
+    <g fill="#fff7fa" font-size="16"><text x="971" y="102">Linux 01</text><text x="971" y="187">Linux 02</text><text x="971" y="272">Linux  N</text></g>
+    <g fill="#f8bbd0"><circle cx="1075" cy="96" r="4"/><circle cx="1075" cy="181" r="4"/><circle cx="1075" cy="266" r="4"/></g>
+  </g>
+</svg>

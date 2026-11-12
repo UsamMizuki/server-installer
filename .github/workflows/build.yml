@@ -1,0 +1,82 @@
+name: Build desktop apps
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Set up MinGW
+        shell: pwsh
+        run: |
+          $mingw = 'C:\msys64\mingw64\bin'
+          if (!(Test-Path "$mingw\gcc.exe") -or !(Test-Path "$mingw\windres.exe")) {
+            throw 'The runner is missing MinGW GCC or windres'
+          }
+          $mingw | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Test and build
+        shell: pwsh
+        run: ./build.ps1
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item dist/ServerInstaller.exe.sha256 dist/SHA256SUMS.txt
+          Compress-Archive -Path dist/* -DestinationPath ServerInstaller-windows-amd64.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ServerInstaller-windows-amd64
+          path: ServerInstaller-windows-amd64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  ubuntu:
+    name: Ubuntu 22.04 x64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev xvfb fonts-noto-cjk fonts-dejavu-core
+      - name: Test and build
+        run: bash build.sh
+      - name: Check dynamic libraries
+        run: |
+          ldd dist/ServerInstaller | tee .build/ldd.txt
+          if grep -q 'not found' .build/ldd.txt; then exit 1; fi
+      - name: Package
+        run: tar -czf ServerInstaller-ubuntu-amd64.tar.gz -C dist ServerInstaller README.md example.sh fonts SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ServerInstaller-ubuntu-amd64
+          path: ServerInstaller-ubuntu-amd64.tar.gz
+          if-no-files-found: error
+          retention-days: 30

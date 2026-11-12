@@ -1,0 +1,15 @@
+.build/
+dist/
+data/
+*.log
+*.syso
+/baka.sh
+/PERFORMANCE.md
+/cmd/icon/
+*.exe
+*.dll
+*.pem
+*.key
+.env
+assets/fonts/*.ttc
+assets/fonts/*.ttf
