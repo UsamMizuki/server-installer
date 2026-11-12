@@ -11,7 +11,7 @@
 ![Desktop](https://img.shields.io/badge/Desktop-Fyne-B83F69)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Ubuntu-F8BBD0)
 
-[下载构建](https://github.com/UsamMizuki/server-installer/actions/workflows/build.yml) · [快速开始](#快速开始) · [从源码构建](#从源码构建) · [工作原理](#工作原理)
+[下载正式版](https://github.com/UsamMizuki/server-installer/releases/latest) · [快速开始](#快速开始) · [从源码构建](#从源码构建) · [工作原理](#工作原理)
 
 </div>
 
@@ -38,7 +38,9 @@ Server Installer 是一个 Go + Fyne 单体桌面应用，提供中文界面与�
 
 ### 获取程序
 
-打开 [Actions → Build desktop apps](https://github.com/UsamMizuki/server-installer/actions/workflows/build.yml)，进入最近一次成功的运行，在 **Artifacts** 下载所需平台。私有仓库需要登录有权限的 GitHub 账号。
+打开 [Releases → 最新版本](https://github.com/UsamMizuki/server-installer/releases/latest)，在 **Assets** 下载所需平台的安装包；不要选择 GitHub 自动生成的 Source code 源码压缩包。私有仓库需要登录有权限的 GitHub 账号。
+
+开发版也可从 [Actions → Build desktop apps](https://github.com/UsamMizuki/server-installer/actions/workflows/build.yml) 的成功运行中，在 **Artifacts** 下载。
 
 | 平台 | 构建产物 | 启动方式 |
 | --- | --- | --- |
