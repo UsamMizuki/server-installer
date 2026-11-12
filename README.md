@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="樱花树下，小猫带着服务器一起工作" width="960" />
+<img src="docs/banner.svg" alt="Server Installer — Linux 脚本批量运行器" width="880" />
 
 # Server Installer
 
@@ -16,6 +16,8 @@
 </div>
 
 Server Installer 是一个 Go + Fyne 单体桌面应用，提供中文界面与樱花粉主题。它通过 SSH / SFTP 完成临时批量安装，不需要部署 Web 服务端，也不维护长期服务器资产。安装步骤、文件解压、服务启动和清理策略由你自己的 `.sh` 脚本控制。
+
+<img src="docs/hero.png" alt="樱花树下，小猫带着服务器一起工作" width="960" />
 
 ## 可以做什么
 
