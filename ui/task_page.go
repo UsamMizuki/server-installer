@@ -39,17 +39,28 @@ func (u *application) taskPage() fyne.CanvasObject {
 	u.verify.SetChecked(true)
 	u.files = widget.NewLabel("无附件（可直接执行脚本）")
 	u.files.Wrapping = fyne.TextWrapWord
-	var add *widget.Button
-	add = widget.NewButton("批量添加附件", func() {
-		add.Disable()
-		showAttachmentPicker(u.win, func(paths []string, err error) {
-			add.Enable()
+	add := widget.NewButton("浏览附件", func() {
+		d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 			if err != nil {
 				u.err(err)
 				return
 			}
-			u.addAttachments(paths)
-		})
+			if r == nil {
+				return
+			}
+			p := r.URI().Path()
+			r.Close()
+			for _, old := range u.attachments {
+				if old == p {
+					return
+				}
+			}
+			u.attachments = append(u.attachments, p)
+			u.files.SetText(strings.Join(u.attachments, "\n"))
+		}, u.win)
+		d.SetTitleText("选择上传附件（可继续添加多个文件）")
+		d.Resize(fyne.NewSize(850, 600))
+		d.Show()
 	})
 	targetHint := widget.NewLabel("每行一个 IP，可直接编辑或删除；默认端口 22")
 	targetHint.Wrapping = fyne.TextWrapWord
