@@ -101,7 +101,7 @@ func (u *application) historyPage() fyne.CanvasObject {
 		d.SetFileName("安装历史.csv")
 		d.Show()
 	}
-	split := container.NewVSplit(u.historyTable, u.historyDetail)
+	split := newVSplit(u.historyTable, u.historyDetail)
 	split.Offset = 0.35
 	return container.NewBorder(container.NewVBox(u.stats, container.NewGridWithColumns(4, from, to, state, widget.NewButton("筛选 / 刷新", filter))), container.NewHBox(widget.NewButton("查看完整脚本输出", u.showHistoryOutput), widget.NewButton("导出当前筛选 CSV", export), widget.NewButton("删除所选任务", func() {
 		if u.selectedHistoryID == "" {

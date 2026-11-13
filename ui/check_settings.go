@@ -72,7 +72,7 @@ func (u *application) checkSettings() fyne.CanvasObject {
 	})
 	editor := container.NewBorder(widget.NewForm(widget.NewFormItem("名称", name), widget.NewFormItem("超时 / 秒", timeout)), container.NewHBox(save, widget.NewButton("新建 / 清空", clear), remove), nil, nil, body)
 	refresh()
-	split := container.NewHSplit(list, editor)
+	split := newHSplit(list, editor)
 	split.Offset = 0.25
 	return container.NewBorder(widget.NewLabel("在此新增、编辑和删除 Check 命令；命令配置保存在本地。"), nil, nil, nil, split)
 }

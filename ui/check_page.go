@@ -153,7 +153,7 @@ func (u *application) checkPage() fyne.CanvasObject {
 		u.navigate(6)
 	})
 	toolbar := container.NewBorder(nil, nil, nil, container.NewHBox(settings, widget.NewLabel("超时/秒"), container.New(layout.NewGridWrapLayout(fyne.NewSize(64, timeout.MinSize().Height)), timeout), scope, runSelected, cancel), choice)
-	split := container.NewHSplit(surface(container.NewBorder(widget.NewLabelWithStyle("机器列表", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, machines)), surface(container.NewBorder(container.NewVBox(body, status), follow, nil, nil, terminalSurface(scroll))))
+	split := newHSplit(surface(container.NewBorder(widget.NewLabelWithStyle("机器列表", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, machines)), surface(container.NewBorder(container.NewVBox(body, status), follow, nil, nil, terminalSurface(scroll))))
 	split.Offset = 0.25
 	u.refreshCheckCommands()
 	refresh()

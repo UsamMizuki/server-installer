@@ -76,6 +76,10 @@ func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) co
 			return color.NRGBA{R: 53, G: 40, B: 49, A: 255}
 		case theme.ColorNameSelection, theme.ColorNameFocus:
 			return color.NRGBA{R: 105, G: 57, B: 78, A: 255}
+		case theme.ColorNameScrollBarBackground:
+			return color.Transparent
+		case theme.ColorNameScrollBar:
+			return color.NRGBA{R: 164, G: 116, B: 137, A: 180}
 		case theme.ColorNameInputBorder:
 			return color.NRGBA{R: 128, G: 87, B: 105, A: 255}
 		case theme.ColorNameBackground:
@@ -92,6 +96,10 @@ func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) co
 			return color.NRGBA{R: 255, G: 237, B: 244, A: 255}
 		case theme.ColorNameSelection, theme.ColorNameFocus:
 			return color.NRGBA{R: 248, G: 187, B: 208, A: 255}
+		case theme.ColorNameScrollBarBackground:
+			return color.Transparent
+		case theme.ColorNameScrollBar:
+			return color.NRGBA{R: 164, G: 116, B: 137, A: 180}
 		case theme.ColorNameInputBorder:
 			return color.NRGBA{R: 229, G: 181, B: 199, A: 255}
 		case theme.ColorNameBackground:
@@ -104,6 +112,12 @@ func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) co
 }
 func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
 	switch name {
+	case theme.SizeNameScrollBar:
+		return 8
+	case theme.SizeNameScrollBarSmall:
+		return 4
+	case theme.SizeNameScrollBarRadius:
+		return 4
 	case theme.SizeNameButtonRadius:
 		return 10
 	case theme.SizeNameCardRadius, theme.SizeNameDialogRadius:

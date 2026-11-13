@@ -97,9 +97,9 @@ func (u *application) executionPage() fyne.CanvasObject {
 	})
 	outputHeader := container.NewVBox(container.NewBorder(nil, nil, widget.NewLabelWithStyle("脚本输出", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), container.NewHBox(u.followLog, copyLog), nil), u.detail, u.logHint)
 	attachments := container.NewBorder(widget.NewLabelWithStyle("附件上传进度", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.uploadEmpty, nil, nil, u.uploadList)
-	left := container.NewVSplit(container.NewBorder(widget.NewLabelWithStyle("服务器", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, u.servers), attachments)
+	left := newVSplit(container.NewBorder(widget.NewLabelWithStyle("服务器", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, u.servers), attachments)
 	left.Offset = 0.6
-	split := container.NewHSplit(surface(left), surface(container.NewBorder(outputHeader, nil, nil, nil, terminalSurface(u.logs))))
+	split := newHSplit(surface(left), surface(container.NewBorder(outputHeader, nil, nil, nil, terminalSurface(u.logs))))
 	split.Offset = 0.25
 	u.cancelAllButton = widget.NewButton("取消任务", u.manager.Cancel)
 	u.cancelHostButton = widget.NewButton("取消此服务器", func() {
