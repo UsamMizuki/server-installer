@@ -15,9 +15,7 @@ func inset(o fyne.CanvasObject, n float32) fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedLayout(n, n, n, n), o)
 }
 func surface(o fyne.CanvasObject) fyne.CanvasObject {
-	bg := canvas.NewRectangle(color.White)
-	bg.CornerRadius = 14
-	return container.NewStack(bg, inset(o, 16))
+	return widget.NewCard("", "", inset(o, 4))
 }
 func section(title, description string, body fyne.CanvasObject) fyne.CanvasObject {
 	sub := widget.NewLabel(description)
@@ -25,9 +23,7 @@ func section(title, description string, body fyne.CanvasObject) fyne.CanvasObjec
 	return surface(container.NewVBox(widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), sub, body))
 }
 func heading(title, description string) fyne.CanvasObject {
-	h := canvas.NewText(title, theme.Color(theme.ColorNameForeground))
-	h.TextSize = 20
-	h.TextStyle.Bold = true
+	h := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	sub := widget.NewLabel(description)
 	sub.Wrapping = fyne.TextWrapWord
 	return container.NewVBox(h, sub)
@@ -69,9 +65,7 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 			b.Refresh()
 		}
 	}
-	brand := canvas.NewText("Server Installer", theme.Color(theme.ColorNamePrimary))
-	brand.TextSize = 18
-	brand.TextStyle.Bold = true
+	brand := widget.NewLabelWithStyle("Server Installer", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	nav := container.NewVBox(inset(container.NewVBox(brand, widget.NewLabel("Linux 批量安装")), 8))
 	for i, title := range titles {
 		index := i

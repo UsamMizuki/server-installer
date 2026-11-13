@@ -6,10 +6,15 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"image/color"
 	"server-installer/internal/terminal"
 )
 
 type terminalTheme struct{ fyne.Theme }
+
+func (t terminalTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
+	return fyne.CurrentApp().Settings().Theme().Color(name, variant)
+}
 
 func (t terminalTheme) Size(name fyne.ThemeSizeName) float32 {
 	if name == theme.SizeNamePadding {

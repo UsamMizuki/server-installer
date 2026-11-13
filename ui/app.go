@@ -101,6 +101,7 @@ func Run() {
 	a := app.NewWithID("local.server-installer")
 	a.SetIcon(fyne.NewStaticResource("icon.png", assets.Icon))
 	a.Settings().SetTheme(newTheme())
+	applyAppearance(a)
 	w := a.NewWindow("Server Installer · Linux 批量安装")
 	w.Resize(fyne.NewSize(960, 640))
 	repo, err := history.Open(filepath.Join(data, "history.db"))

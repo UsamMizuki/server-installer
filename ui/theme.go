@@ -11,13 +11,14 @@ import (
 
 type installerTheme struct {
 	fyne.Theme
-	font fyne.Resource
-	bold fyne.Resource
-	mono fyne.Resource
+	font    fyne.Resource
+	bold    fyne.Resource
+	mono    fyne.Resource
+	variant fyne.ThemeVariant
 }
 
 func newTheme() fyne.Theme {
-	t := &installerTheme{Theme: theme.DefaultTheme()}
+	t := &installerTheme{Theme: theme.DefaultTheme(), variant: theme.VariantLight}
 	exe, _ := os.Executable()
 	for _, p := range []string{filepath.Join(filepath.Dir(exe), "fonts", "PingFang.ttc"), filepath.Join(filepath.Dir(exe), "fonts", "PingFang.ttf"), "assets/fonts/PingFang.ttc", "assets/fonts/PingFang.ttf", `C:\Windows\Fonts\PingFang.ttc`, `C:\Windows\Fonts\PingFang SC.ttf`, filepath.Join(os.Getenv("LOCALAPPDATA"), "Microsoft", "Windows", "Fonts", "PingFang.ttc"), `C:\Windows\Fonts\msyh.ttc`, `C:\Windows\Fonts\simhei.ttf`, "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"} {
 		if r, err := loadFont(p); err == nil {
@@ -52,22 +53,54 @@ func (t *installerTheme) Font(style fyne.TextStyle) fyne.Resource {
 	}
 	return t.Theme.Font(style)
 }
-func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
-	switch name {
-	case theme.ColorNamePrimary, theme.ColorNameHyperlink:
-		return color.NRGBA{R: 184, G: 63, B: 105, A: 255}
-	case theme.ColorNameButton, theme.ColorNameInputBackground:
-		return color.NRGBA{R: 255, G: 237, B: 244, A: 255}
-	case theme.ColorNameSelection, theme.ColorNameFocus:
-		return color.NRGBA{R: 248, G: 187, B: 208, A: 255}
-	case theme.ColorNameInputBorder:
-		return color.NRGBA{R: 229, G: 181, B: 199, A: 255}
-	case theme.ColorNameBackground:
-		return color.NRGBA{R: 255, G: 247, B: 250, A: 255}
-	case theme.ColorNameForeground:
-		return color.NRGBA{R: 68, G: 43, B: 54, A: 255}
+
+const darkModePreference = "appearance.dark"
+
+func applyAppearance(a fyne.App) {
+	variant := theme.VariantLight
+	if a.Preferences().Bool(darkModePreference) {
+		variant = theme.VariantDark
 	}
-	return t.Theme.Color(name, theme.VariantLight)
+	t := *a.Settings().Theme().(*installerTheme)
+	t.variant = variant
+	a.Settings().SetTheme(&t)
+}
+
+func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
+	variant := t.variant
+	if variant == theme.VariantDark {
+		switch name {
+		case theme.ColorNamePrimary, theme.ColorNameHyperlink:
+			return color.NRGBA{R: 244, G: 151, B: 184, A: 255}
+		case theme.ColorNameButton, theme.ColorNameInputBackground:
+			return color.NRGBA{R: 53, G: 40, B: 49, A: 255}
+		case theme.ColorNameSelection, theme.ColorNameFocus:
+			return color.NRGBA{R: 105, G: 57, B: 78, A: 255}
+		case theme.ColorNameInputBorder:
+			return color.NRGBA{R: 128, G: 87, B: 105, A: 255}
+		case theme.ColorNameBackground:
+			return color.NRGBA{R: 29, G: 24, B: 30, A: 255}
+		case theme.ColorNameForeground:
+			return color.NRGBA{R: 242, G: 226, B: 234, A: 255}
+		}
+	}
+	if variant == theme.VariantLight {
+		switch name {
+		case theme.ColorNamePrimary, theme.ColorNameHyperlink:
+			return color.NRGBA{R: 184, G: 63, B: 105, A: 255}
+		case theme.ColorNameButton, theme.ColorNameInputBackground:
+			return color.NRGBA{R: 255, G: 237, B: 244, A: 255}
+		case theme.ColorNameSelection, theme.ColorNameFocus:
+			return color.NRGBA{R: 248, G: 187, B: 208, A: 255}
+		case theme.ColorNameInputBorder:
+			return color.NRGBA{R: 229, G: 181, B: 199, A: 255}
+		case theme.ColorNameBackground:
+			return color.NRGBA{R: 255, G: 247, B: 250, A: 255}
+		case theme.ColorNameForeground:
+			return color.NRGBA{R: 68, G: 43, B: 54, A: 255}
+		}
+	}
+	return t.Theme.Color(name, variant)
 }
 func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
 	switch name {
