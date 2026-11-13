@@ -129,7 +129,9 @@ func (u *application) executionPage() fyne.CanvasObject {
 	u.cancelAllButton.Disable()
 	u.cancelHostButton.Disable()
 	u.retryButton.Disable()
-	return container.NewBorder(container.NewVBox(container.NewBorder(nil, nil, widget.NewLabelWithStyle("执行进度", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.overallMini, u.summary), widget.NewSeparator()), inset(container.NewHBox(u.retryButton, u.cancelHostButton, u.cancelAllButton), 8), nil, nil, split)
+	status := container.NewBorder(nil, nil, widget.NewLabelWithStyle("执行进度", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.overallMini, u.summary)
+	actions := container.NewHBox(u.retryButton, u.cancelHostButton, u.cancelAllButton)
+	return container.NewBorder(container.NewVBox(status, actions, widget.NewSeparator()), nil, nil, nil, split)
 }
 func (u *application) refreshExecution() {
 	previous := u.rows

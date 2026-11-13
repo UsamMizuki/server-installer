@@ -73,7 +73,7 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 		buttons[i].Alignment = widget.ButtonAlignLeading
 		nav.Add(buttons[i])
 	}
-	rail := container.NewBorder(nil, inset(widget.NewLabel("本地运行\nSSH / SFTP"), 8), nil, nil, container.NewVScroll(nav))
+	rail := container.NewVScroll(nav)
 
 	width := canvas.NewRectangle(color.Transparent)
 	width.SetMinSize(fyne.NewSize(186, 0))
