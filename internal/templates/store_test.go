@@ -9,12 +9,12 @@ import (
 
 func TestTemplateLifecycle(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "templates.json")
-	original := Template{Name: "部署", Password: "saved-password", Passphrase: "saved-passphrase", Script: "C:/安装.sh", Files: []string{"C:/包.zip"}, AttachmentDir: "/opt/packages", User: "root", Verify: true, Concurrency: 5}
+	original := Template{ScriptDir: "/opt/run directory", Name: "部署", Password: "saved-password", Passphrase: "saved-passphrase", Script: "C:/安装.sh", Files: []string{"C:/包.zip"}, AttachmentDir: "/opt/packages", User: "root", Verify: true, Concurrency: 5}
 	if err := Save(file, original); err != nil {
 		t.Fatal(err)
 	}
 	all, err := List(file)
-	if err != nil || len(all) != 1 || all[0].Script != original.Script || all[0].Files[0] != original.Files[0] || all[0].Password != original.Password || all[0].Passphrase != original.Passphrase {
+	if err != nil || len(all) != 1 || all[0].ScriptDir != original.ScriptDir || all[0].Script != original.Script || all[0].Files[0] != original.Files[0] || all[0].Password != original.Password || all[0].Passphrase != original.Passphrase {
 		t.Fatalf("%+v %v", all, err)
 	}
 	original.Concurrency = 3

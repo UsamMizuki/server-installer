@@ -279,6 +279,33 @@ func TestRealSSHScriptAndSFTP(t *testing.T) {
 	if err != nil || code != 0 {
 		t.Fatalf("standalone: %d %v", code, err)
 	}
+	// Custom directories control both upload and the script's working directory.
+	for _, custom := range []string{"nested/run ' directory", ""} {
+		if custom == "" {
+			if runtime.GOOS == "windows" {
+				continue
+			}
+			custom = filepath.ToSlash(filepath.Join(root, "absolute run"))
+		}
+		j.ScriptDir = custom
+		if err = os.WriteFile(script, []byte("printf 'custom-directory' > marker.txt\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		code, err = executor.Execute(context.Background(), j, target, func(task.Result) {}, io.Discard, io.Discard)
+		if err != nil || code != 0 {
+			t.Fatalf("custom directory: %d %v", code, err)
+		}
+		resolved := custom
+		if !filepath.IsAbs(resolved) {
+			resolved = filepath.Join(loginHome, resolved)
+		}
+		for _, name := range []string{filepath.Base(script), "marker.txt"} {
+			if _, err := os.Stat(filepath.Join(resolved, name)); err != nil {
+				t.Fatalf("missing file in script directory: %s: %v", name, err)
+			}
+		}
+	}
+	j.ScriptDir = ""
 	// Deadline must interrupt a running SSH session.
 	j.ExecuteTimeout = 100 * time.Millisecond
 	if err = os.WriteFile(script, []byte("exec sleep 5\n"), 0600); err != nil {

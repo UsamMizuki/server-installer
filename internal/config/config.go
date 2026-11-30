@@ -14,12 +14,12 @@ type Target struct {
 	Auth    Auth
 }
 type Job struct {
-	Name, Script, RemoteBase       string
-	Files                          []string
-	Targets                        []Target
-	Concurrency, MaxConcurrency    int
-	ConnectTimeout, ExecuteTimeout time.Duration
-	Verify                         bool
+	Name, Script, ScriptDir, RemoteBase string
+	Files                               []string
+	Targets                             []Target
+	Concurrency, MaxConcurrency         int
+	ConnectTimeout, ExecuteTimeout      time.Duration
+	Verify                              bool
 }
 
 func ParseTargets(text string) ([]Target, error) {

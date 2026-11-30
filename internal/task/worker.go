@@ -41,6 +41,16 @@ func (e *SSHExecutor) Execute(ctx context.Context, j config.Job, t config.Target
 	if dir == "" || strings.ContainsRune(dir, 0) {
 		return -1, fmt.Errorf("登录用户主目录无效")
 	}
+	loginHome := dir
+	if j.ScriptDir != "" {
+		dir = j.ScriptDir
+		if !path.IsAbs(dir) {
+			dir = path.Join(loginHome, dir)
+		}
+		if err = client.MkdirAll(dir); err != nil {
+			return -1, fmt.Errorf("创建脚本运行目录：%w", err)
+		}
+	}
 	fmt.Fprintln(out, "脚本执行目录：", dir)
 	update(Result{State: Uploading})
 	var scriptSize, attachmentSize int64
@@ -76,9 +86,9 @@ func (e *SSHExecutor) Execute(ctx context.Context, j config.Job, t config.Target
 	if len(j.Files) > 0 {
 		attachmentDir := j.RemoteBase
 		if attachmentDir == "" {
-			attachmentDir = dir
+			attachmentDir = loginHome
 		} else if !path.IsAbs(attachmentDir) {
-			attachmentDir = path.Join(dir, attachmentDir)
+			attachmentDir = path.Join(loginHome, attachmentDir)
 		}
 		if err = client.MkdirAll(attachmentDir); err != nil {
 			return -1, fmt.Errorf("创建附件目录：%w", err)

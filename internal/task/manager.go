@@ -105,6 +105,9 @@ func Validate(j config.Job) error {
 	if j.ConnectTimeout <= 0 || j.ExecuteTimeout <= 0 {
 		return fmt.Errorf("超时必须大于零")
 	}
+	if strings.ContainsRune(j.ScriptDir, 0) {
+		return fmt.Errorf("脚本运行目录不能包含空字符")
+	}
 	if strings.ContainsRune(j.RemoteBase, 0) {
 		return fmt.Errorf("附件目录不能包含空字符")
 	}

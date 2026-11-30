@@ -12,7 +12,7 @@ import (
 // Templates include saved credentials as requested; targets are supplied per run.
 type Template struct {
 	Password, Passphrase                                        string
-	Name, Script, AttachmentDir, User, KeyPath                  string
+	Name, Script, ScriptDir, AttachmentDir, User, KeyPath       string
 	Files                                                       []string
 	UseKey, Verify                                              bool
 	Concurrency, MaxConcurrency, ConnectSeconds, ExecuteSeconds int

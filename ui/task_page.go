@@ -29,6 +29,8 @@ func (u *application) taskPage() fyne.CanvasObject {
 	u.key = entry("")
 	u.passphrase = widget.NewPasswordEntry()
 	u.script = entry("")
+	u.scriptDir = entry("")
+	u.scriptDir.SetPlaceHolder("留空使用主目录；相对路径以主目录为基准，不存在时创建")
 	u.remote = entry("")
 	u.remote.SetPlaceHolder("留空使用登录用户主目录；也可填写 /opt/packages 等目录")
 	u.concurrency = entry("5")
@@ -82,7 +84,7 @@ func (u *application) taskPage() fyne.CanvasObject {
 	authTabs.OnSelected = func(tab *container.TabItem) { u.useKey = tab.Text == "私钥认证" }
 	auth := container.NewVBox(widget.NewForm(widget.NewFormItem("用户名", u.user)), u.authenticationFields(), container.NewHBox(widget.NewButton("单机认证覆盖", u.editOverride), widget.NewButton("测试首台连接", u.testConnection)))
 	files := container.NewBorder(container.NewVBox(widget.NewForm(widget.NewFormItem("附件上传目录", u.remote)), container.NewHBox(add, widget.NewButton("清空", func() { u.attachments = nil; u.files.SetText("无附件（可直接执行脚本）") }))), nil, nil, nil, container.NewVScroll(u.files))
-	scriptForm := widget.NewForm(widget.NewFormItem("Shell 脚本", container.NewBorder(nil, nil, nil, widget.NewButton("浏览 .sh", func() { u.pick("选择 Shell 脚本", u.script) }), u.script)))
+	scriptForm := widget.NewForm(widget.NewFormItem("Shell 脚本", container.NewBorder(nil, nil, nil, widget.NewButton("浏览 .sh", func() { u.pick("选择 Shell 脚本", u.script) }), u.script)), widget.NewFormItem("脚本运行目录", u.scriptDir))
 	parameters := widget.NewForm(widget.NewFormItem("并发数", u.concurrency), widget.NewFormItem("连接超时 / 秒", u.connectTimeout), widget.NewFormItem("执行超时 / 秒", u.executeTimeout))
 	advanced := container.NewVBox(parameters, u.verify)
 	u.startButton = widget.NewButton("开始安装  →", func() {
@@ -100,7 +102,7 @@ func (u *application) taskPage() fyne.CanvasObject {
 	pages := []fyne.CanvasObject{
 		surface(container.NewBorder(heading("目标服务器", "填写任务名称和本次安装的 IP 列表"), nil, nil, nil, form)),
 		surface(container.NewBorder(heading("连接认证", "选择统一认证方式，或为个别服务器覆盖配置"), nil, nil, nil, container.NewVScroll(auth))),
-		surface(container.NewBorder(container.NewVBox(heading("脚本与附件", "脚本直接上传到登录用户主目录；附件上传到指定目录"), scriptForm), nil, nil, nil, files)),
+		surface(container.NewBorder(container.NewVBox(heading("脚本与附件", "脚本上传到运行目录并在其中执行；附件目录独立配置"), scriptForm), nil, nil, nil, files)),
 		surface(container.NewBorder(heading("执行选项", "只负责上传与执行，安装和清理由脚本控制"), nil, nil, nil, container.NewVScroll(advanced))),
 	}
 	stage := container.New(&pageLayout{}, pages[0])
@@ -207,7 +209,7 @@ func (u *application) job() (config.Job, error) {
 			return config.Job{}, fmt.Errorf("并发和超时参数必须为正整数，最大 86400")
 		}
 	}
-	return config.Job{Name: u.name.Text, Targets: ts, Files: append([]string{}, u.attachments...), Script: u.script.Text, RemoteBase: u.remote.Text, Concurrency: nums[0], MaxConcurrency: nums[1], ConnectTimeout: time.Duration(nums[2]) * time.Second, ExecuteTimeout: time.Duration(nums[3]) * time.Second, Verify: u.verify.Checked}, nil
+	return config.Job{Name: u.name.Text, Targets: ts, Files: append([]string{}, u.attachments...), Script: u.script.Text, ScriptDir: u.scriptDir.Text, RemoteBase: u.remote.Text, Concurrency: nums[0], MaxConcurrency: nums[1], ConnectTimeout: time.Duration(nums[2]) * time.Second, ExecuteTimeout: time.Duration(nums[3]) * time.Second, Verify: u.verify.Checked}, nil
 }
 func (u *application) editOverride() {
 	ts, err := config.ParseTargets(u.targets.Text)

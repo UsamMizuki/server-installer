@@ -18,6 +18,7 @@ import (
 func (u *application) applyTemplate(t templates.Template) {
 	u.name.SetText(t.Name)
 	u.script.SetText(t.Script)
+	u.scriptDir.SetText(t.ScriptDir)
 	u.remote.SetText(t.AttachmentDir)
 	u.user.SetText(t.User)
 	u.key.SetText(t.KeyPath)
@@ -66,7 +67,7 @@ func (u *application) templateFromForm() (templates.Template, error) {
 			return templates.Template{}, fmt.Errorf("不是普通文件：%s", p)
 		}
 	}
-	return templates.Template{Name: strings.TrimSpace(u.name.Text), Password: u.password.Text, Passphrase: u.passphrase.Text, Script: u.script.Text, AttachmentDir: u.remote.Text, User: u.user.Text, KeyPath: u.key.Text, Files: append([]string(nil), u.attachments...), UseKey: u.useKey, Verify: u.verify.Checked, Concurrency: values[0], MaxConcurrency: values[1], ConnectSeconds: values[2], ExecuteSeconds: values[3]}, nil
+	return templates.Template{Name: strings.TrimSpace(u.name.Text), Password: u.password.Text, Passphrase: u.passphrase.Text, Script: u.script.Text, ScriptDir: u.scriptDir.Text, AttachmentDir: u.remote.Text, User: u.user.Text, KeyPath: u.key.Text, Files: append([]string(nil), u.attachments...), UseKey: u.useKey, Verify: u.verify.Checked, Concurrency: values[0], MaxConcurrency: values[1], ConnectSeconds: values[2], ExecuteSeconds: values[3]}, nil
 }
 func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) fyne.CanvasObject {
 	form := container.NewVBox(widget.NewForm(widget.NewFormItem("模板名称", u.name), widget.NewFormItem("默认用户名", u.user)), u.authenticationFields(), widget.NewLabel("密码与私钥口令随模板保存到本地，执行时自动填入。"))

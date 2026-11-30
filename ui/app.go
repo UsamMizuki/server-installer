@@ -22,67 +22,67 @@ import (
 )
 
 type application struct {
-	logRows                                                                                                                    []string
-	executionVisible                                                                                                           bool
-	logVersion                                                                                                                 int64
-	logHost, latestRecordID                                                                                                    string
-	logHint                                                                                                                    *widget.Label
-	settingsTabs                                                                                                               *container.AppTabs
-	checkRunner                                                                                                                check.Runner
-	refreshCheck, refreshCheckCommands                                                                                         func()
-	checkVisible                                                                                                               bool
-	overallMini                                                                                                                *thinProgress
-	uploadList                                                                                                                 *widget.List
-	uploadRows                                                                                                                 []task.UploadProgress
-	uploadEmpty                                                                                                                *widget.Label
-	executionStats                                                                                                             []*widget.Label
-	editingName                                                                                                                string
-	onTemplateSaved                                                                                                            func()
-	editorTabs                                                                                                                 *container.AppTabs
-	logScroll                                                                                                                  *container.Scroll
-	followLog                                                                                                                  *widget.Check
-	logText                                                                                                                    string
-	authSelection                                                                                                              *widget.Select
-	authFields                                                                                                                 *fyne.Container
-	templateDraft                                                                                                              *application
-	templateMode                                                                                                               bool
-	owner                                                                                                                      *application
-	refreshHome                                                                                                                func()
-	authTabs                                                                                                                   *container.AppTabs
-	taskSteps                                                                                                                  *widget.Select
-	cancelAllButton, cancelHostButton, retryButton                                                                             *widget.Button
-	navigate                                                                                                                   func(int)
-	refreshHistoryFilter                                                                                                       func()
-	startButton                                                                                                                *widget.Button
-	useKey                                                                                                                     bool
-	historyTable                                                                                                               *widget.Table
-	singleFileProgress                                                                                                         *widget.ProgressBar
-	app                                                                                                                        fyne.App
-	win                                                                                                                        fyne.Window
-	pages                                                                                                                      *fyne.Container
-	repo                                                                                                                       *history.Repository
-	hosts                                                                                                                      *connection.Hosts
-	manager                                                                                                                    task.Manager
-	data                                                                                                                       string
-	active                                                                                                                     bool
-	last                                                                                                                       config.Job
-	selected                                                                                                                   int
-	rows                                                                                                                       []task.Result
-	records                                                                                                                    []task.Record
-	targets, name, user, password, key, passphrase, script, remote, concurrency, maxConcurrent, connectTimeout, executeTimeout *widget.Entry
-	attachments                                                                                                                []string
-	files                                                                                                                      *widget.Label
-	verify                                                                                                                     *widget.Check
-	overrides                                                                                                                  map[string]config.Auth
-	summary, detail                                                                                                            *widget.Label
-	overall, fileProgress                                                                                                      *widget.ProgressBar
-	servers                                                                                                                    *widget.List
-	logs                                                                                                                       *widget.List
-	historyList                                                                                                                *widget.List
-	historyDetail                                                                                                              *widget.Entry
-	stats                                                                                                                      *widget.Label
-	executionView                                                                                                              fyne.CanvasObject
-	selectedHistoryID                                                                                                          string
+	logRows                                                                                                                               []string
+	executionVisible                                                                                                                      bool
+	logVersion                                                                                                                            int64
+	logHost, latestRecordID                                                                                                               string
+	logHint                                                                                                                               *widget.Label
+	settingsTabs                                                                                                                          *container.AppTabs
+	checkRunner                                                                                                                           check.Runner
+	refreshCheck, refreshCheckCommands                                                                                                    func()
+	checkVisible                                                                                                                          bool
+	overallMini                                                                                                                           *thinProgress
+	uploadList                                                                                                                            *widget.List
+	uploadRows                                                                                                                            []task.UploadProgress
+	uploadEmpty                                                                                                                           *widget.Label
+	executionStats                                                                                                                        []*widget.Label
+	editingName                                                                                                                           string
+	onTemplateSaved                                                                                                                       func()
+	editorTabs                                                                                                                            *container.AppTabs
+	logScroll                                                                                                                             *container.Scroll
+	followLog                                                                                                                             *widget.Check
+	logText                                                                                                                               string
+	authSelection                                                                                                                         *widget.Select
+	authFields                                                                                                                            *fyne.Container
+	templateDraft                                                                                                                         *application
+	templateMode                                                                                                                          bool
+	owner                                                                                                                                 *application
+	refreshHome                                                                                                                           func()
+	authTabs                                                                                                                              *container.AppTabs
+	taskSteps                                                                                                                             *widget.Select
+	cancelAllButton, cancelHostButton, retryButton                                                                                        *widget.Button
+	navigate                                                                                                                              func(int)
+	refreshHistoryFilter                                                                                                                  func()
+	startButton                                                                                                                           *widget.Button
+	useKey                                                                                                                                bool
+	historyTable                                                                                                                          *widget.Table
+	singleFileProgress                                                                                                                    *widget.ProgressBar
+	app                                                                                                                                   fyne.App
+	win                                                                                                                                   fyne.Window
+	pages                                                                                                                                 *fyne.Container
+	repo                                                                                                                                  *history.Repository
+	hosts                                                                                                                                 *connection.Hosts
+	manager                                                                                                                               task.Manager
+	data                                                                                                                                  string
+	active                                                                                                                                bool
+	last                                                                                                                                  config.Job
+	selected                                                                                                                              int
+	rows                                                                                                                                  []task.Result
+	records                                                                                                                               []task.Record
+	targets, name, user, password, key, passphrase, script, scriptDir, remote, concurrency, maxConcurrent, connectTimeout, executeTimeout *widget.Entry
+	attachments                                                                                                                           []string
+	files                                                                                                                                 *widget.Label
+	verify                                                                                                                                *widget.Check
+	overrides                                                                                                                             map[string]config.Auth
+	summary, detail                                                                                                                       *widget.Label
+	overall, fileProgress                                                                                                                 *widget.ProgressBar
+	servers                                                                                                                               *widget.List
+	logs                                                                                                                                  *widget.List
+	historyList                                                                                                                           *widget.List
+	historyDetail                                                                                                                         *widget.Entry
+	stats                                                                                                                                 *widget.Label
+	executionView                                                                                                                         fyne.CanvasObject
+	selectedHistoryID                                                                                                                     string
 }
 
 func Run() {
