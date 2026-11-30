@@ -34,7 +34,7 @@ func (u *application) checkSettings() fyne.CanvasObject {
 			u.refreshCheckCommands()
 		}
 	}
-	list = widget.NewList(func() int { return len(commands) }, func() fyne.CanvasObject { return widget.NewLabel("命令名称") }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(commands[i].Name) })
+	list = newSpacedList(func() int { return len(commands) }, func() fyne.CanvasObject { return widget.NewLabel("命令名称") }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(commands[i].Name) })
 	list.OnSelected = func(i widget.ListItemID) {
 		c := commands[i]
 		original = c.Name

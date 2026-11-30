@@ -25,7 +25,7 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		section("主机信任", "首次连接记录密钥；密钥变更时拒绝连接。", wrapped("known_hosts："+u.hosts.Path)),
 		section("本地数据", "模板密码与私钥口令随模板保存在本地。", wrapped("历史与程序日志目录："+u.data)),
 	)
-	general := container.NewVScroll(container.NewVBox(heading("常规设置", "管理界面外观、任务限制和本地数据。"), cards))
+	general := newVScroll(container.NewVBox(heading("常规设置", "管理界面外观、任务限制和本地数据。"), cards))
 	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("Check 命令", u.checkSettings()))
 	return u.settingsTabs
 }

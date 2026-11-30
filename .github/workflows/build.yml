@@ -78,7 +78,7 @@ jobs:
           ldd dist/ServerInstaller | tee .build/ldd.txt
           if grep -q 'not found' .build/ldd.txt; then exit 1; fi
       - name: Package
-        run: tar -czf ServerInstaller-ubuntu-amd64.tar.gz -C dist ServerInstaller README.md example.sh fonts SHA256SUMS.txt
+        run: tar -czf ServerInstaller-ubuntu-amd64.tar.gz -C dist ServerInstaller README.md example.sh fonts licenses SHA256SUMS.txt
       - uses: actions/upload-artifact@v6
         with:
           name: ServerInstaller-ubuntu-amd64

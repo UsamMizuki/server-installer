@@ -67,49 +67,52 @@ func applyAppearance(a fyne.App) {
 }
 
 func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
-	variant := t.variant
-	if variant == theme.VariantDark {
-		switch name {
-		case theme.ColorNamePrimary, theme.ColorNameHyperlink:
-			return color.NRGBA{R: 244, G: 151, B: 184, A: 255}
-		case theme.ColorNameButton, theme.ColorNameInputBackground:
-			return color.NRGBA{R: 53, G: 40, B: 49, A: 255}
-		case theme.ColorNameSelection, theme.ColorNameFocus:
-			return color.NRGBA{R: 105, G: 57, B: 78, A: 255}
-		case theme.ColorNameScrollBarBackground:
-			return color.Transparent
-		case theme.ColorNameScrollBar:
-			return color.NRGBA{R: 164, G: 116, B: 137, A: 180}
-		case theme.ColorNameInputBorder:
-			return color.NRGBA{R: 128, G: 87, B: 105, A: 255}
-		case theme.ColorNameBackground:
-			return color.NRGBA{R: 29, G: 24, B: 30, A: 255}
-		case theme.ColorNameForeground:
-			return color.NRGBA{R: 242, G: 226, B: 234, A: 255}
-		}
+	p := paletteFor(t.variant)
+	switch name {
+	case theme.ColorNameBackground:
+		return p.background
+	case theme.ColorNameForeground:
+		return p.onSurface
+	case theme.ColorNameDisabled:
+		return p.onSurfaceVariant
+	case theme.ColorNamePrimary, theme.ColorNameHyperlink:
+		return p.primary
+	case theme.ColorNameForegroundOnPrimary:
+		return p.onPrimary
+	case theme.ColorNameButton:
+		return p.surfaceContainer
+	case theme.ColorNameDisabledButton:
+		return p.surfaceContainer
+	case theme.ColorNameInputBackground:
+		return p.input
+	case theme.ColorNameInputBorder:
+		return p.outline
+	case theme.ColorNameSeparator:
+		return p.outlineVariant
+	case theme.ColorNameSelection:
+		return p.primaryContainer
+	case theme.ColorNameFocus:
+		return p.focus
+	case theme.ColorNameHover:
+		return p.hover
+	case theme.ColorNamePressed:
+		return p.focus
+	case theme.ColorNameScrollBar:
+		return p.scrollbar
+	case theme.ColorNameShadow, theme.ColorNameScrollBarBackground:
+		return color.Transparent
+	case theme.ColorNameError:
+		return p.error
+	case theme.ColorNameSuccess:
+		return p.success
+	case theme.ColorNameWarning:
+		return p.warning
+	case theme.ColorNameForegroundOnError, theme.ColorNameForegroundOnSuccess, theme.ColorNameForegroundOnWarning:
+		return p.onStatus
 	}
-	if variant == theme.VariantLight {
-		switch name {
-		case theme.ColorNamePrimary, theme.ColorNameHyperlink:
-			return color.NRGBA{R: 184, G: 63, B: 105, A: 255}
-		case theme.ColorNameButton, theme.ColorNameInputBackground:
-			return color.NRGBA{R: 255, G: 237, B: 244, A: 255}
-		case theme.ColorNameSelection, theme.ColorNameFocus:
-			return color.NRGBA{R: 248, G: 187, B: 208, A: 255}
-		case theme.ColorNameScrollBarBackground:
-			return color.Transparent
-		case theme.ColorNameScrollBar:
-			return color.NRGBA{R: 164, G: 116, B: 137, A: 180}
-		case theme.ColorNameInputBorder:
-			return color.NRGBA{R: 229, G: 181, B: 199, A: 255}
-		case theme.ColorNameBackground:
-			return color.NRGBA{R: 255, G: 247, B: 250, A: 255}
-		case theme.ColorNameForeground:
-			return color.NRGBA{R: 68, G: 43, B: 54, A: 255}
-		}
-	}
-	return t.Theme.Color(name, variant)
+	return t.Theme.Color(name, t.variant)
 }
+
 func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
 	switch name {
 	case theme.SizeNameScrollBar:
@@ -120,14 +123,18 @@ func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
 		return 4
 	case theme.SizeNameButtonRadius:
 		return 10
-	case theme.SizeNameCardRadius, theme.SizeNameDialogRadius:
-		return 14
+	case theme.SizeNameCardRadius:
+		return 12
+	case theme.SizeNameDialogRadius:
+		return 24
 	case theme.SizeNamePadding:
 		return 10
 	case theme.SizeNameInnerPadding:
 		return 8
 	case theme.SizeNameInputRadius:
 		return 12
+	case theme.SizeNameInputBorder:
+		return 1
 	case theme.SizeNameSelectionRadius:
 		return 20
 	case theme.SizeNameText:

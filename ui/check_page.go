@@ -56,7 +56,7 @@ func (u *application) checkPage() fyne.CanvasObject {
 		choice.Options = names
 		choice.Refresh()
 	}
-	machines := widget.NewList(func() int { return len(targets) }, func() fyne.CanvasObject { return widget.NewLabel("服务器") }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(targets[i].Address) })
+	machines := newSpacedList(func() int { return len(targets) }, func() fyne.CanvasObject { return widget.NewLabel("服务器") }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*widget.Label).SetText(targets[i].Address) })
 	var runSelected, runAll, cancel *widget.Button
 	refresh := func() {
 		active := u.checkRunner.Active()

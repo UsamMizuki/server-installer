@@ -15,17 +15,21 @@ func inset(o fyne.CanvasObject, n float32) fyne.CanvasObject {
 	return container.New(layout.NewCustomPaddedLayout(n, n, n, n), o)
 }
 func surface(o fyne.CanvasObject) fyne.CanvasObject {
-	return widget.NewCard("", "", inset(o, 4))
+	c := &panelCard{Card: widget.Card{Content: inset(o, 4)}}
+	c.ExtendBaseWidget(c)
+	return c
 }
 func section(title, description string, body fyne.CanvasObject) fyne.CanvasObject {
 	sub := widget.NewLabel(description)
 	sub.Wrapping = fyne.TextWrapWord
+	sub.Importance = widget.LowImportance
 	return surface(container.NewVBox(widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), sub, body))
 }
 func heading(title, description string) fyne.CanvasObject {
-	h := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	h := widget.NewRichText(&widget.TextSegment{Text: title, Style: widget.RichTextStyle{TextStyle: fyne.TextStyle{Bold: true}, SizeName: theme.SizeNameHeadingText}})
 	sub := widget.NewLabel(description)
 	sub.Wrapping = fyne.TextWrapWord
+	sub.Importance = widget.LowImportance
 	return container.NewVBox(h, sub)
 }
 func (u *application) shell(taskPage, executionPage, historyPage, settingsPage fyne.CanvasObject) fyne.CanvasObject {
@@ -39,6 +43,7 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	icons := []fyne.Resource{theme.HomeIcon(), theme.DocumentCreateIcon(), theme.ContentAddIcon(), theme.MediaPlayIcon(), theme.SearchIcon(), theme.HistoryIcon(), theme.SettingsIcon()}
 	pages := []fyne.CanvasObject{home, taskPage, create, executionPage, checkPage, historyPage, settingsPage}
 	buttons := make([]*widget.Button, len(titles))
+	navThemes := make([]*navigationTheme, len(titles))
 	u.navigate = func(index int) {
 		if index == 0 {
 			u.refreshHome()
@@ -58,25 +63,28 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 		u.pages.Objects = []fyne.CanvasObject{pages[index]}
 		u.pages.Refresh()
 		for i, b := range buttons {
-			b.Importance = widget.LowImportance
-			if i == index {
-				b.Importance = widget.HighImportance
-			}
+			navThemes[i].selected = i == index
 			b.Refresh()
 		}
 	}
-	brand := widget.NewLabelWithStyle("Server Installer", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	nav := container.NewVBox(inset(container.NewVBox(brand, widget.NewLabel("Linux 批量安装")), 8))
+	nav := container.NewVBox()
+	var settingsEntry fyne.CanvasObject
 	for i, title := range titles {
 		index := i
 		buttons[i] = widget.NewButtonWithIcon(title, icons[i], func() { u.navigate(index) })
 		buttons[i].Alignment = widget.ButtonAlignLeading
-		nav.Add(buttons[i])
+		navThemes[i] = &navigationTheme{}
+		item := container.NewThemeOverride(buttons[i], navThemes[i])
+		if i == 6 {
+			settingsEntry = item
+		} else {
+			nav.Add(item)
+		}
 	}
-	rail := container.NewVScroll(nav)
+	rail := container.NewBorder(nil, settingsEntry, nil, nil, newVScroll(nav))
 
 	width := canvas.NewRectangle(color.Transparent)
-	width.SetMinSize(fyne.NewSize(186, 0))
+	width.SetMinSize(fyne.NewSize(176, 0))
 	u.navigate(0)
-	return container.NewBorder(nil, nil, inset(surface(container.NewStack(width, rail)), 8), nil, inset(u.pages, 16))
+	return container.NewBorder(nil, nil, inset(container.NewStack(width, rail), 16), nil, inset(u.pages, 16))
 }

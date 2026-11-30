@@ -11,6 +11,7 @@ import (
 	"server-installer/internal/connection"
 	"server-installer/internal/history"
 	"server-installer/internal/task"
+	"server-installer/internal/templates"
 	"testing"
 )
 
@@ -29,7 +30,7 @@ func TestPagesAndConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer repo.Close()
-	u := &application{app: a, win: w, repo: repo, hosts: &connection.Hosts{Path: "known_hosts"}, overrides: map[string]config.Auth{}, selected: -1, pages: container.NewStack()}
+	u := &application{app: a, win: w, repo: repo, data: t.TempDir(), hosts: &connection.Hosts{Path: "known_hosts"}, overrides: map[string]config.Auth{}, selected: -1, pages: container.NewStack()}
 	u.initExecution()
 	form := u.taskPage()
 	execution := u.executionPage()
@@ -68,6 +69,43 @@ func TestPagesAndConfiguration(t *testing.T) {
 	if j.Concurrency != 5 || len(j.Targets) != 2 || j.Targets[1].Auth.User != "deploy" || j.Targets[0].Auth.Password != "memory-only" {
 		t.Fatalf("wrong UI configuration %+v", j)
 	}
+	for _, name := range []string{"基础环境初始化", "应用服务部署", "监控组件安装", "日志与网络诊断"} {
+		if err := templates.Save(filepath.Join(u.data, "templates.json"), templates.Template{Name: name, Script: "/scripts/install.sh", ScriptDir: "/opt/deploy", Concurrency: 5, Files: []string{"app.tar.gz"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, preview := range []struct {
+		name  string
+		width float32
+		dark  bool
+	}{
+		{"workspace-light.png", 1040, false},
+		{"workspace-dark.png", 1040, true},
+		{"templates-narrow.png", 680, false},
+		{"templates-wide.png", 1440, false},
+	} {
+		a.Preferences().SetBool(darkModePreference, preview.dark)
+		applyAppearance(a)
+		w.Resize(fyne.NewSize(preview.width, 700))
+		u.navigate(0)
+		root.Refresh()
+		dest := filepath.Join("..", ".build", "screenshots")
+		if err := os.MkdirAll(dest, 0700); err != nil {
+			t.Fatal(err)
+		}
+		f, err := os.Create(filepath.Join(dest, preview.name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = png.Encode(f, w.Canvas().Capture())
+		f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.Resize(fyne.NewSize(1040, 700))
+	a.Preferences().SetBool(darkModePreference, false)
+	applyAppearance(a)
 	for name, page := range map[string]fyne.CanvasObject{"task": form, "execution": u.executionPage(), "history": u.historyPage(), "settings": u.settingsPage()} {
 		w.SetContent(page)
 		if name == "history" {

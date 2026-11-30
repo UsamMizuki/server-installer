@@ -23,7 +23,7 @@ func (u *application) initExecution() {
 	u.detail.Wrapping = fyne.TextWrapWord
 	u.overallMini = newThinProgress()
 	u.uploadEmpty = widget.NewLabel("无附件")
-	u.uploadList = widget.NewList(func() int { return len(u.uploadRows) }, func() fyne.CanvasObject {
+	u.uploadList = newSpacedList(func() int { return len(u.uploadRows) }, func() fyne.CanvasObject {
 		label := widget.NewLabel("")
 		label.Truncation = fyne.TextTruncateEllipsis
 		return container.NewVBox(label, widget.NewProgressBar())
@@ -43,7 +43,7 @@ func (u *application) initExecution() {
 		}
 		bar.SetValue(value)
 	})
-	u.logs = widget.NewList(func() int { return len(u.logRows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(u.logRows[i]) })
+	u.logs = newSpacedList(func() int { return len(u.logRows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(u.logRows[i]) })
 	u.followLog = widget.NewCheck("跟随最新输出", func(follow bool) {
 		if follow {
 			u.logVersion = -1
@@ -51,7 +51,7 @@ func (u *application) initExecution() {
 		}
 	})
 	u.followLog.SetChecked(true)
-	u.servers = widget.NewList(func() int { return len(u.rows) }, func() fyne.CanvasObject {
+	u.servers = newSpacedList(func() int { return len(u.rows) }, func() fyne.CanvasObject {
 		return container.NewVBox(widget.NewLabel("服务器"), widget.NewLabel("状态"))
 	}, func(i widget.ListItemID, o fyne.CanvasObject) {
 		r := u.rows[i]

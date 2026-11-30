@@ -21,9 +21,9 @@ func TestAppearanceSettings(t *testing.T) {
 	applyAppearance(a)
 	u := &application{app: a, hosts: &connection.Hosts{Path: "data/known_hosts"}, data: t.TempDir(), maxConcurrent: entry("128")}
 	page := u.settingsPage()
-	general := u.settingsTabs.Items[0].Content.(*container.Scroll).Content.(*fyne.Container)
+	general := u.settingsTabs.Items[0].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
 	cards := general.Objects[1].(*fyne.Container)
-	appearance := cards.Objects[0].(*widget.Card).Content.(*fyne.Container)
+	appearance := cards.Objects[0].(*panelCard).Content.(*fyne.Container)
 	toggle := appearance.Objects[0].(*fyne.Container).Objects[2].(*widget.Check)
 	light := a.Settings().Theme().Color(theme.ColorNameBackground, theme.VariantLight)
 	toggle.SetChecked(true)

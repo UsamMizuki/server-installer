@@ -18,6 +18,8 @@ else
 fi
 go build -ldflags '-s -w' -o dist/ServerInstaller .
 cp README.md assets/example.sh dist/
+mkdir -p dist/licenses
+cp assets/material-symbols/LICENSE dist/licenses/Material-Symbols-LICENSE.txt
 mkdir -p dist/fonts
 cp assets/fonts/README.txt dist/fonts/
 for font in assets/fonts/*.ttc assets/fonts/*.ttf; do

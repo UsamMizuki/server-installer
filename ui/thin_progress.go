@@ -41,7 +41,13 @@ func (r *thinProgressRenderer) Layout(s fyne.Size) {
 	r.fill.Resize(fyne.NewSize(s.Width*float32(r.p.value), 6))
 }
 func (r *thinProgressRenderer) MinSize() fyne.Size { return fyne.NewSize(100, 8) }
-func (r *thinProgressRenderer) Refresh()           { r.Layout(r.p.Size()); r.track.Refresh(); r.fill.Refresh() }
+func (r *thinProgressRenderer) Refresh() {
+	r.track.FillColor = theme.Color(theme.ColorNameInputBackground)
+	r.fill.FillColor = theme.Color(theme.ColorNamePrimary)
+	r.Layout(r.p.Size())
+	r.track.Refresh()
+	r.fill.Refresh()
+}
 func (r *thinProgressRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.track, r.fill}
 }

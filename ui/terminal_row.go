@@ -34,7 +34,7 @@ type terminalView struct {
 
 func newTerminalView() *terminalView {
 	v := &terminalView{}
-	v.list = widget.NewList(func() int { return len(v.rows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(v.rows[i]) })
+	v.list = newSpacedList(func() int { return len(v.rows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(v.rows[i]) })
 	return v
 }
 func (v *terminalView) SetText(text string) { v.rows = terminal.Lines(text); v.list.Refresh() }
@@ -95,6 +95,7 @@ func (r *terminalRowRenderer) Refresh() {
 	for i, run := range runs {
 		t := r.objects[i].(*canvas.Text)
 		t.Text = run.Text
+		t.Color = theme.Color(theme.ColorNameForeground)
 		t.TextStyle.Monospace = run.Monospace
 		r.columns[i] = run.Column
 		t.Refresh()
