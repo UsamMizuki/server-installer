@@ -13,12 +13,30 @@ type navigationTheme struct{ selected bool }
 
 func (n *navigationTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
 	t := fyne.CurrentApp().Settings().Theme()
+	if cyberpunkActive() {
+		switch name {
+		case theme.ColorNameForeground:
+			if n.selected {
+				return cyberCyan
+			}
+			return cyberRed
+		case theme.ColorNamePrimary:
+			return cyberCyan
+		case colorPanelBorder:
+			if n.selected {
+				return cyberRed
+			}
+		}
+	}
 	if name == theme.ColorNameButton {
 		if !n.selected {
 			return color.Transparent
 		}
 		if it, ok := t.(*installerTheme); ok {
-			return paletteFor(it.variant).surfaceContainer
+			if it.style == cyberpunkThemeID && n.selected {
+				return rgb(0x4D2831)
+			}
+			return it.palette().surfaceContainer
 		}
 		return sakuraLight.surfaceContainer
 	}
@@ -32,6 +50,9 @@ func (n *navigationTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
 }
 func (n *navigationTheme) Size(name fyne.ThemeSizeName) float32 {
 	if name == theme.SizeNameButtonRadius {
+		if cyberpunkActive() {
+			return 0
+		}
 		return 12
 	}
 	if name == theme.SizeNameInnerPadding {

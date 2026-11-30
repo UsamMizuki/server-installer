@@ -9,7 +9,7 @@ import (
 func (u *application) authenticationFields() fyne.CanvasObject {
 	initialKey := u.useKey
 	password := widget.NewForm(widget.NewFormItem("SSH 密码", u.password))
-	key := widget.NewForm(widget.NewFormItem("私钥文件", container.NewBorder(nil, nil, nil, widget.NewButton("浏览", func() { u.pick("选择 SSH 私钥", u.key) }), u.key)), widget.NewFormItem("私钥口令", u.passphrase))
+	key := widget.NewForm(widget.NewFormItem("私钥文件", container.NewBorder(nil, nil, nil, newActionButton("浏览", func() { u.pick("选择 SSH 私钥", u.key) }), u.key)), widget.NewFormItem("私钥口令", u.passphrase))
 	body := container.NewStack(password)
 	mode := widget.NewSelect([]string{"密码认证", "私钥认证"}, nil)
 	render := func(useKey bool) {

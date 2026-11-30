@@ -15,6 +15,7 @@ type installerTheme struct {
 	bold    fyne.Resource
 	mono    fyne.Resource
 	variant fyne.ThemeVariant
+	style   themeID
 }
 
 func newTheme() fyne.Theme {
@@ -40,6 +41,9 @@ func newTheme() fyne.Theme {
 }
 func (t *installerTheme) Font(style fyne.TextStyle) fyne.Resource {
 	if style.Monospace {
+		if t.style == cyberpunkThemeID {
+			return cyberMonoFont
+		}
 		if t.mono != nil {
 			return t.mono
 		}
@@ -57,18 +61,25 @@ func (t *installerTheme) Font(style fyne.TextStyle) fyne.Resource {
 const darkModePreference = "appearance.dark"
 
 func applyAppearance(a fyne.App) {
-	variant := theme.VariantLight
-	if a.Preferences().Bool(darkModePreference) {
-		variant = theme.VariantDark
-	}
-	t := *a.Settings().Theme().(*installerTheme)
-	t.variant = variant
-	a.Settings().SetTheme(&t)
+	(themeManager{app: a}).Apply()
 }
 
 func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
-	p := paletteFor(t.variant)
+	p := t.palette()
 	switch name {
+	case colorPanelSurface:
+		return p.surface
+	case colorPanelBorder:
+		return p.outlineVariant
+	case colorPanelShadow:
+		return p.shadow
+	case colorActivity:
+		if t.style == cyberpunkThemeID {
+			return cyberCyan
+		}
+		return p.primary
+	case colorSecondaryText:
+		return p.onSurfaceVariant
 	case theme.ColorNameBackground:
 		return p.background
 	case theme.ColorNameForeground:
@@ -110,10 +121,24 @@ func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) co
 	case theme.ColorNameForegroundOnError, theme.ColorNameForegroundOnSuccess, theme.ColorNameForegroundOnWarning:
 		return p.onStatus
 	}
+	if t.style == cyberpunkThemeID {
+		switch name {
+		case theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground, theme.ColorNameHeaderBackground:
+			return rgb(0x22282E)
+		case theme.ColorNamePlaceHolder:
+			return p.onSurfaceVariant
+		}
+	}
 	return t.Theme.Color(name, t.variant)
 }
 
 func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
+	if t.style == cyberpunkThemeID {
+		switch name {
+		case theme.SizeNameButtonRadius, theme.SizeNameCardRadius, theme.SizeNameDialogRadius, theme.SizeNameInputRadius, theme.SizeNameSelectionRadius, theme.SizeNameScrollBarRadius:
+			return 0
+		}
+	}
 	switch name {
 	case theme.SizeNameScrollBar:
 		return 8

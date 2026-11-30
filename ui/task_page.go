@@ -41,7 +41,7 @@ func (u *application) taskPage() fyne.CanvasObject {
 	u.verify.SetChecked(true)
 	u.files = widget.NewLabel("无附件（可直接执行脚本）")
 	u.files.Wrapping = fyne.TextWrapWord
-	add := widget.NewButton("浏览附件", func() {
+	add := newActionButton("浏览附件", func() {
 		d := dialog.NewFileOpen(func(r fyne.URIReadCloser, err error) {
 			if err != nil {
 				u.err(err)
@@ -78,16 +78,16 @@ func (u *application) taskPage() fyne.CanvasObject {
 	}
 	form := container.NewBorder(widget.NewForm(widget.NewFormItem("任务名称", u.name)), targetHint, nil, nil, u.targets)
 	passwordForm := widget.NewForm(widget.NewFormItem("SSH 密码", u.password))
-	keyForm := widget.NewForm(widget.NewFormItem("私钥文件", container.NewBorder(nil, nil, nil, widget.NewButton("浏览", func() { u.pick("选择 SSH 私钥", u.key) }), u.key)), widget.NewFormItem("私钥口令", u.passphrase))
+	keyForm := widget.NewForm(widget.NewFormItem("私钥文件", container.NewBorder(nil, nil, nil, newActionButton("浏览", func() { u.pick("选择 SSH 私钥", u.key) }), u.key)), widget.NewFormItem("私钥口令", u.passphrase))
 	authTabs := container.NewAppTabs(container.NewTabItem("密码认证", passwordForm), container.NewTabItem("私钥认证", keyForm))
 	u.authTabs = authTabs
 	authTabs.OnSelected = func(tab *container.TabItem) { u.useKey = tab.Text == "私钥认证" }
-	auth := container.NewVBox(widget.NewForm(widget.NewFormItem("用户名", u.user)), u.authenticationFields(), container.NewHBox(widget.NewButton("单机认证覆盖", u.editOverride), widget.NewButton("测试首台连接", u.testConnection)))
-	files := container.NewBorder(container.NewVBox(widget.NewForm(widget.NewFormItem("附件上传目录", u.remote)), container.NewHBox(add, widget.NewButton("清空", func() { u.attachments = nil; u.files.SetText("无附件（可直接执行脚本）") }))), nil, nil, nil, newVScroll(u.files))
-	scriptForm := widget.NewForm(widget.NewFormItem("Shell 脚本", container.NewBorder(nil, nil, nil, widget.NewButton("浏览 .sh", func() { u.pick("选择 Shell 脚本", u.script) }), u.script)), widget.NewFormItem("脚本运行目录", u.scriptDir))
+	auth := container.NewVBox(widget.NewForm(widget.NewFormItem("用户名", u.user)), u.authenticationFields(), container.NewHBox(newActionButton("单机认证覆盖", u.editOverride), newActionButton("测试首台连接", u.testConnection)))
+	files := container.NewBorder(container.NewVBox(widget.NewForm(widget.NewFormItem("附件上传目录", u.remote)), container.NewHBox(add, newActionButton("清空", func() { u.attachments = nil; u.files.SetText("无附件（可直接执行脚本）") }))), nil, nil, nil, newVScroll(u.files))
+	scriptForm := widget.NewForm(widget.NewFormItem("Shell 脚本", container.NewBorder(nil, nil, nil, newActionButton("浏览 .sh", func() { u.pick("选择 Shell 脚本", u.script) }), u.script)), widget.NewFormItem("脚本运行目录", u.scriptDir))
 	parameters := widget.NewForm(widget.NewFormItem("并发数", u.concurrency), widget.NewFormItem("连接超时 / 秒", u.connectTimeout), widget.NewFormItem("执行超时 / 秒", u.executeTimeout))
 	advanced := container.NewVBox(parameters, u.verify)
-	u.startButton = widget.NewButton("开始安装  →", func() {
+	u.startButton = newActionButton("开始安装  →", func() {
 		j, err := u.job()
 		if err != nil {
 			u.err(err)
@@ -106,18 +106,18 @@ func (u *application) taskPage() fyne.CanvasObject {
 		surface(container.NewBorder(heading("执行选项", "只负责上传与执行，安装和清理由脚本控制"), nil, nil, nil, newVScroll(advanced))),
 	}
 	stage := container.New(&pageLayout{}, pages[0])
-	previous := widget.NewButton("上一步", nil)
-	next := widget.NewButton("下一步", nil)
+	previous := newActionButton("上一步", nil)
+	next := newActionButton("下一步", nil)
 	next.Importance = widget.HighImportance
 	hint := widget.NewLabel("步骤 1 / 4")
 	current := 0
 	steps := widget.NewSelect([]string{"1  目标服务器", "2  连接认证", "3  脚本与附件", "4  执行选项"}, nil)
 	u.taskSteps = steps
-	stepButtons := make([]*widget.Button, 4)
+	stepButtons := make([]*actionButton, 4)
 	stepBar := container.NewGridWithColumns(4)
 	for i, title := range []string{"01  服务器", "02  认证", "03  安装内容", "04  执行选项"} {
 		index := i
-		stepButtons[i] = widget.NewButton(title, func() { steps.SetSelectedIndex(index) })
+		stepButtons[i] = newActionButton(title, func() { steps.SetSelectedIndex(index) })
 		stepBar.Add(stepButtons[i])
 	}
 	show := func(index int) {

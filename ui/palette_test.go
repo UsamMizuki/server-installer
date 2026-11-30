@@ -22,8 +22,13 @@ func paletteContrast(a, b color.NRGBA) float64 {
 }
 
 func TestPaletteReadabilityAndSurfaceSeparation(t *testing.T) {
-	for name, p := range map[string]*materialPalette{"light": &sakuraLight, "dark": &sakuraDark} {
+	for name, p := range map[string]*materialPalette{"light": &sakuraLight, "dark": &sakuraDark, "cyberpunk": &cyberpunkPalette} {
 		t.Run(name, func(t *testing.T) {
+			separationFG, separationBG, separationMinimum := p.surface, p.background, 1.15
+			// Default cards separate by tone; Cyberpunk panels use visible frames.
+			if name == "cyberpunk" {
+				separationFG, separationBG, separationMinimum = p.outlineVariant, p.surface, 1.5
+			}
 			for _, pair := range []struct {
 				name    string
 				fg, bg  color.NRGBA
@@ -41,7 +46,7 @@ func TestPaletteReadabilityAndSurfaceSeparation(t *testing.T) {
 				{"warning", p.onStatus, p.warning, 4.5},
 				{"error", p.onStatus, p.error, 4.5},
 				// An internal regression threshold for visibly distinct surfaces.
-				{"card vs workspace", p.surface, p.background, 1.15},
+				{"panel separation", separationFG, separationBG, separationMinimum},
 			} {
 				if ratio := paletteContrast(pair.fg, pair.bg); ratio < pair.minimum {
 					t.Errorf("%s: contrast %.2f < %.2f", pair.name, ratio, pair.minimum)

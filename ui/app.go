@@ -22,6 +22,7 @@ import (
 )
 
 type application struct {
+	logView                                                                                                                               *CyberLog
 	logRows                                                                                                                               []string
 	executionVisible                                                                                                                      bool
 	logVersion                                                                                                                            int64
@@ -50,10 +51,10 @@ type application struct {
 	refreshHome                                                                                                                           func()
 	authTabs                                                                                                                              *container.AppTabs
 	taskSteps                                                                                                                             *widget.Select
-	cancelAllButton, cancelHostButton, retryButton                                                                                        *widget.Button
+	cancelAllButton, cancelHostButton, retryButton                                                                                        *actionButton
 	navigate                                                                                                                              func(int)
 	refreshHistoryFilter                                                                                                                  func()
-	startButton                                                                                                                           *widget.Button
+	startButton                                                                                                                           *actionButton
 	useKey                                                                                                                                bool
 	historyTable                                                                                                                          *widget.Table
 	singleFileProgress                                                                                                                    *widget.ProgressBar

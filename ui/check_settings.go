@@ -43,7 +43,7 @@ func (u *application) checkSettings() fyne.CanvasObject {
 		timeout.SetText(strconv.Itoa(c.TimeoutSeconds))
 	}
 	clear := func() { original = ""; name.SetText(""); body.SetText(""); timeout.SetText("60"); list.UnselectAll() }
-	save := widget.NewButton("保存命令", func() {
+	save := newActionButton("保存命令", func() {
 		seconds, _ := strconv.Atoi(timeout.Text)
 		c := check.Command{Name: name.Text, Body: body.Text, TimeoutSeconds: seconds}
 		if err := check.Save(file, original, c); err != nil {
@@ -54,7 +54,7 @@ func (u *application) checkSettings() fyne.CanvasObject {
 		refresh()
 	})
 	save.Importance = widget.HighImportance
-	remove := widget.NewButton("删除", func() {
+	remove := newActionButton("删除", func() {
 		if original == "" {
 			return
 		}
@@ -70,7 +70,7 @@ func (u *application) checkSettings() fyne.CanvasObject {
 			}
 		}, u.win)
 	})
-	editor := container.NewBorder(widget.NewForm(widget.NewFormItem("名称", name), widget.NewFormItem("超时 / 秒", timeout)), container.NewHBox(save, widget.NewButton("新建 / 清空", clear), remove), nil, nil, body)
+	editor := container.NewBorder(widget.NewForm(widget.NewFormItem("名称", name), widget.NewFormItem("超时 / 秒", timeout)), container.NewHBox(save, newActionButton("新建 / 清空", clear), remove), nil, nil, body)
 	refresh()
 	split := newHSplit(list, editor)
 	split.Offset = 0.25

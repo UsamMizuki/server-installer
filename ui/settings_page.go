@@ -8,26 +8,58 @@ import (
 )
 
 func (u *application) settingsPage() fyne.CanvasObject {
+	manager := themeManager{app: u.app}
+	choice := widget.NewSelect([]string{"默认主题", "Cyberpunk 2077"}, nil)
+	choice.SetSelected("默认主题")
+	if u.app.Preferences().String(themePreference) == string(cyberpunkThemeID) {
+		choice.SetSelected("Cyberpunk 2077")
+	}
 	dark := widget.NewCheck("暗色模式", nil)
 	dark.SetChecked(u.app.Preferences().Bool(darkModePreference))
 	dark.OnChanged = func(enabled bool) {
 		u.app.Preferences().SetBool(darkModePreference, enabled)
 		applyAppearance(u.app)
 	}
+	choice.OnChanged = func(value string) {
+		id := defaultThemeID
+		if value == "Cyberpunk 2077" {
+			id = cyberpunkThemeID
+		}
+		if err := manager.Select(id); err != nil {
+			u.err(err)
+		}
+		if id == cyberpunkThemeID {
+			dark.Disable()
+		} else {
+			dark.Enable()
+		}
+	}
+	if cyberpunkActive() {
+		dark.Disable()
+	}
+	preview := surface(container.NewVBox(newThemeSampleTitle(),
+		widget.NewLabel("正文与辅助信息"), container.NewHBox(newActionButton("普通操作", func() {}), primaryPreviewButton()),
+		container.NewHBox(newStatusLabel("运行中"), newStatusLabel("成功"), newStatusLabel("失败"))))
 	wrapped := func(text string) *widget.Label {
 		label := widget.NewLabel(text)
 		label.Wrapping = fyne.TextWrapBreak
 		return label
 	}
 	cards := container.New(&settingsGrid{},
-		section("外观", "切换后立即生效，重启后保留选择。", dark),
+		section("外观 / Appearance", "即时切换并保存；不会中断正在执行的任务。", container.NewVBox(widget.NewForm(widget.NewFormItem("界面主题", choice)), dark, preview)),
 		section("执行限制", "对下一次任务生效，最大支持 128 并发。", widget.NewForm(widget.NewFormItem("最大并发数", u.maxConcurrent))),
 		section("主机信任", "首次连接记录密钥；密钥变更时拒绝连接。", wrapped("known_hosts："+u.hosts.Path)),
 		section("本地数据", "模板密码与私钥口令随模板保存在本地。", wrapped("历史与程序日志目录："+u.data)),
 	)
 	general := newVScroll(container.NewVBox(heading("常规设置", "管理界面外观、任务限制和本地数据。"), cards))
-	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("Check 命令", u.checkSettings()))
+	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("Check 命令", themedRegion(u.checkSettings(), regionScanner)))
 	return u.settingsTabs
+}
+
+func primaryPreviewButton() *actionButton {
+	b := newActionButton("主要操作", func() {})
+	b.Importance = widget.HighImportance
+	return b
 }
 
 // Keep cards compact, using two columns only when each has enough room.

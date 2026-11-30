@@ -5,6 +5,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"server-installer/internal/history"
 	"server-installer/internal/task"
@@ -16,9 +17,11 @@ func (u *application) historyPage() fyne.CanvasObject {
 	u.stats = widget.NewLabel("")
 	u.historyDetail = widget.NewMultiLineEntry()
 	u.historyDetail.Wrapping = fyne.TextWrapOff
-	u.historyTable = widget.NewTable(func() (int, int) { return len(u.records) + 1, 5 }, func() fyne.CanvasObject { return widget.NewLabel("") }, func(id widget.TableCellID, o fyne.CanvasObject) {
-		label := o.(*widget.Label)
+	u.historyTable = widget.NewTable(func() (int, int) { return len(u.records) + 1, 5 }, func() fyne.CanvasObject { return newRoleLabel("", "") }, func(id widget.TableCellID, o fyne.CanvasObject) {
+		label := o.(*statusLabel)
+		label.role = ""
 		if id.Row == 0 {
+			label.role = theme.ColorNamePrimary
 			label.TextStyle = fyne.TextStyle{Bold: true}
 			label.SetText([]string{"任务名称", "开始时间", "Shell 脚本", "成功", "失败"}[id.Col])
 			return
@@ -103,7 +106,7 @@ func (u *application) historyPage() fyne.CanvasObject {
 	}
 	split := newVSplit(u.historyTable, u.historyDetail)
 	split.Offset = 0.35
-	return container.NewBorder(container.NewVBox(u.stats, container.NewGridWithColumns(4, from, to, state, widget.NewButton("筛选 / 刷新", filter))), container.NewHBox(widget.NewButton("查看完整脚本输出", u.showHistoryOutput), widget.NewButton("导出当前筛选 CSV", export), widget.NewButton("删除所选任务", func() {
+	return container.NewBorder(container.NewVBox(u.stats, container.NewGridWithColumns(4, from, to, state, newActionButton("筛选 / 刷新", filter))), container.NewHBox(newActionButton("查看完整脚本输出", u.showHistoryOutput), newActionButton("导出当前筛选 CSV", export), newActionButton("删除所选任务", func() {
 		if u.selectedHistoryID == "" {
 			return
 		}

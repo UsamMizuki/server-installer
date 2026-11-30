@@ -18,9 +18,12 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 go build -ldflags '-H=windowsgui -s -w' -o $OutputPath .
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Copy-Item -LiteralPath README.md -Destination dist\README.md
+Copy-Item -LiteralPath docs\CYBERPUNK_THEME.md -Destination dist\CYBERPUNK_THEME.md
 Copy-Item -LiteralPath assets\example.sh -Destination dist\example.sh
 New-Item -ItemType Directory -Force dist\licenses | Out-Null
 Copy-Item -LiteralPath assets\material-symbols\LICENSE -Destination dist\licenses\Material-Symbols-LICENSE.txt
+Copy-Item -LiteralPath assets\themes\cyberpunk\JetBrainsMono-OFL.txt -Destination dist\licenses\JetBrainsMono-OFL.txt
+Copy-Item -LiteralPath assets\themes\cyberpunk\Rajdhani-OFL.txt -Destination dist\licenses\Rajdhani-OFL.txt
 New-Item -ItemType Directory -Force dist\fonts | Out-Null
 if (Test-Path assets\fonts) { Copy-Item assets\fonts\* dist\fonts -Force }
 $artifactHash = (Get-FileHash -LiteralPath $OutputPath -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -72,7 +72,7 @@ func (u *application) templateFromForm() (templates.Template, error) {
 }
 func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) fyne.CanvasObject {
 	form := container.NewVBox(widget.NewForm(widget.NewFormItem("模板名称", u.name), widget.NewFormItem("默认用户名", u.user)), u.authenticationFields(), widget.NewLabel("密码与私钥口令随模板保存到本地，执行时自动填入。"))
-	save := widget.NewButton("保存安装模板", func() {
+	save := newActionButton("保存安装模板", func() {
 		t, err := u.templateFromForm()
 		if err != nil {
 			u.err(err)
@@ -147,15 +147,15 @@ func (u *application) templateHome() fyne.CanvasObject {
 			empty := widget.NewLabel("将常用脚本、附件和执行参数保存为模板，下次安装直接选择。")
 			empty.Wrapping = fyne.TextWrapWord
 			empty.Importance = widget.LowImportance
-			create := widget.NewButtonWithIcon("创建第一个模板", theme.ContentAddIcon(), func() { u.navigate(2) })
+			create := newActionButtonWithIcon("创建第一个模板", theme.ContentAddIcon(), func() { u.navigate(2) })
 			create.Importance = widget.HighImportance
 			list.Add(surface(inset(container.NewVBox(widget.NewLabelWithStyle("从一个模板开始", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), empty, container.NewHBox(create)), 12)))
 		}
 		for _, item := range all {
 			t := item
-			run := widget.NewButtonWithIcon("执行", theme.MediaPlayIcon(), func() { u.runTemplate(t) })
+			run := newActionButtonWithIcon("执行", theme.MediaPlayIcon(), func() { u.runTemplate(t) })
 			run.Importance = widget.HighImportance
-			remove := widget.NewButtonWithIcon("删除", theme.DeleteIcon(), func() {
+			remove := newActionButtonWithIcon("删除", theme.DeleteIcon(), func() {
 				dialog.ShowConfirm("删除模板", "删除“"+t.Name+"”？脚本文件不会被删除。", func(ok bool) {
 					if ok {
 						if err := templates.Delete(filepath.Join(u.data, "templates.json"), t.Name); err != nil {
@@ -167,13 +167,14 @@ func (u *application) templateHome() fyne.CanvasObject {
 				}, u.win)
 			})
 			remove.Importance = widget.LowImportance
-			title := widget.NewLabelWithStyle(t.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+			title := newRoleLabel(t.Name, theme.ColorNamePrimary)
+			title.TextStyle.Bold = true
 			title.Truncation = fyne.TextTruncateEllipsis
 			dir := t.ScriptDir
 			if dir == "" {
 				dir = "登录用户主目录"
 			}
-			edit := widget.NewButtonWithIcon("编辑", theme.DocumentCreateIcon(), func() { u.editTemplate(t) })
+			edit := newActionButtonWithIcon("编辑", theme.DocumentCreateIcon(), func() { u.editTemplate(t) })
 			edit.Importance = widget.LowImportance
 			actions := container.NewBorder(nil, nil, run, container.NewHBox(edit, remove))
 			info := widget.NewRichText(&widget.TextSegment{Text: fmt.Sprintf("脚本：%s\n运行目录：%s\n附件 %d 个   ·   并发 %d", filepath.Base(t.Script), dir, len(t.Files), t.Concurrency), Style: widget.RichTextStyle{ColorName: theme.ColorNameDisabled}})
@@ -183,7 +184,7 @@ func (u *application) templateHome() fyne.CanvasObject {
 		list.Refresh()
 	}
 	u.refreshHome()
-	create := widget.NewButtonWithIcon("创建模板", theme.ContentAddIcon(), func() { u.navigate(2) })
+	create := newActionButtonWithIcon("创建模板", theme.ContentAddIcon(), func() { u.navigate(2) })
 	create.Importance = widget.HighImportance
 	header := container.NewBorder(nil, nil, nil, container.NewCenter(create), container.NewVBox(heading("安装模板", "复用部署配置，快速开始一次安装。"), count))
 	return container.NewBorder(header, nil, nil, nil, newVScroll(list))
@@ -198,7 +199,7 @@ func (u *application) runTemplate(t templates.Template) {
 	r.applyTemplate(t)
 
 	var d *dialog.CustomDialog
-	run := widget.NewButton("开始执行", func() {
+	run := newActionButton("开始执行", func() {
 		j, err := r.job()
 		if err == nil {
 			err = task.Validate(j)
@@ -215,7 +216,7 @@ func (u *application) runTemplate(t templates.Template) {
 		u.launch(j)
 	})
 	run.Importance = widget.HighImportance
-	content := container.NewVBox(widget.NewLabel("模板："+t.Name), widget.NewLabel("目标服务器（每行一个 IP）"), r.targets, widget.NewForm(widget.NewFormItem("登录用户名", r.user)), r.authenticationFields(), widget.NewButton("单机认证覆盖", r.editOverride))
+	content := container.NewVBox(widget.NewLabel("模板："+t.Name), widget.NewLabel("目标服务器（每行一个 IP）"), r.targets, widget.NewForm(widget.NewFormItem("登录用户名", r.user)), r.authenticationFields(), newActionButton("单机认证覆盖", r.editOverride))
 	d = dialog.NewCustom("执行安装模板", "取消", container.NewBorder(nil, run, nil, nil, newVScroll(content)), u.win)
 	d.Resize(fyne.NewSize(660, 520))
 	d.Show()
@@ -230,7 +231,7 @@ func (u *application) resetTemplateForm() {
 }
 func (u *application) editTemplate(t templates.Template) {
 	draft := &application{win: u.win, data: u.data, owner: u, templateMode: true, editingName: t.Name, overrides: map[string]config.Auth{}}
-	view := draft.taskPage()
+	view := themedRegion(draft.taskPage(), regionConfig)
 	draft.applyTemplate(t)
 	d := dialog.NewCustom("编辑模板 · "+t.Name, "取消", view, u.win)
 	draft.onTemplateSaved = func() { d.Hide(); u.refreshHome() }

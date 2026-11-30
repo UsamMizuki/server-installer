@@ -26,12 +26,12 @@ func (u *application) initExecution() {
 	u.uploadList = newSpacedList(func() int { return len(u.uploadRows) }, func() fyne.CanvasObject {
 		label := widget.NewLabel("")
 		label.Truncation = fyne.TextTruncateEllipsis
-		return container.NewVBox(label, widget.NewProgressBar())
+		return container.NewVBox(label, newUploadProgress())
 	}, func(i widget.ListItemID, o fyne.CanvasObject) {
 		f := u.uploadRows[i]
 		box := o.(*fyne.Container)
 		box.Objects[0].(*widget.Label).SetText(f.Name)
-		bar := box.Objects[1].(*widget.ProgressBar)
+		bar := box.Objects[1].(*uploadProgress)
 		value := float64(0)
 		if f.Total > 0 {
 			value = float64(f.Done) / float64(f.Total)
@@ -52,7 +52,11 @@ func (u *application) initExecution() {
 	})
 	u.followLog.SetChecked(true)
 	u.servers = newSpacedList(func() int { return len(u.rows) }, func() fyne.CanvasObject {
-		return container.NewVBox(widget.NewLabel("服务器"), widget.NewLabel("状态"))
+		address := widget.NewLabel("服务器")
+		address.Truncation = fyne.TextTruncateEllipsis
+		state := newStatusLabel("状态")
+		state.Truncation = fyne.TextTruncateEllipsis
+		return container.NewVBox(address, state)
 	}, func(i widget.ListItemID, o fyne.CanvasObject) {
 		r := u.rows[i]
 		box := o.(*fyne.Container)
@@ -61,12 +65,20 @@ func (u *application) initExecution() {
 		if r.Terminal() {
 			status += fmt.Sprintf(" · 退出码 %d", r.ExitCode)
 		}
-		box.Objects[1].(*widget.Label).SetText(status)
+		state := box.Objects[1].(*statusLabel)
+		state.state = string(r.State)
+		state.SetText(status)
 	})
-	u.servers.OnSelected = func(id widget.ListItemID) { u.selected = id; u.refreshSelected() }
+	u.servers.OnSelected = func(id widget.ListItemID) {
+		u.selected = id
+		u.refreshSelected()
+		if u.logView != nil {
+			u.logView.Refresh()
+		}
+	}
 }
 func (u *application) executionPage() fyne.CanvasObject {
-	copyLog := widget.NewButton("复制完整输出", func() {
+	copyLog := newActionButton("复制完整输出", func() {
 		if u.selected < 0 || u.selected >= len(u.rows) {
 			return
 		}
@@ -99,15 +111,21 @@ func (u *application) executionPage() fyne.CanvasObject {
 	attachments := container.NewBorder(widget.NewLabelWithStyle("附件上传进度", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.uploadEmpty, nil, nil, u.uploadList)
 	left := newVSplit(container.NewBorder(widget.NewLabelWithStyle("服务器", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, u.servers), attachments)
 	left.Offset = 0.6
-	split := newHSplit(surface(left), surface(container.NewBorder(outputHeader, nil, nil, nil, terminalSurface(u.logs))))
+	u.logView = newCyberLog(u.logs, func() string {
+		if u.selected >= 0 && u.selected < len(u.rows) {
+			return u.rows[u.selected].Address
+		}
+		return ""
+	}, func() string { return u.logText })
+	split := newHSplit(surface(left), surface(container.NewBorder(outputHeader, nil, nil, nil, u.logView)))
 	split.Offset = 0.25
-	u.cancelAllButton = widget.NewButton("取消任务", u.manager.Cancel)
-	u.cancelHostButton = widget.NewButton("取消此服务器", func() {
+	u.cancelAllButton = newActionButton("取消任务", u.manager.Cancel)
+	u.cancelHostButton = newActionButton("取消此服务器", func() {
 		if u.selected >= 0 && u.selected < len(u.rows) {
 			u.manager.CancelTarget(u.rows[u.selected].Address)
 		}
 	})
-	u.retryButton = widget.NewButton("重试此服务器", func() {
+	u.retryButton = newActionButton("重试此服务器", func() {
 		if u.active || u.selected < 0 || u.selected >= len(u.rows) {
 			return
 		}
@@ -220,7 +238,7 @@ func (u *application) refreshSelected() {
 		}
 	}
 }
-func setButtonEnabled(button *widget.Button, enabled bool) {
+func setButtonEnabled(button *actionButton, enabled bool) {
 	if enabled && button.Disabled() {
 		button.Enable()
 	} else if !enabled && !button.Disabled() {

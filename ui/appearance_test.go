@@ -24,7 +24,9 @@ func TestAppearanceSettings(t *testing.T) {
 	general := u.settingsTabs.Items[0].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
 	cards := general.Objects[1].(*fyne.Container)
 	appearance := cards.Objects[0].(*panelCard).Content.(*fyne.Container)
-	toggle := appearance.Objects[0].(*fyne.Container).Objects[2].(*widget.Check)
+	controls := appearance.Objects[0].(*fyne.Container).Objects[2].(*fyne.Container)
+	toggle := controls.Objects[1].(*widget.Check)
+	choice := controls.Objects[0].(*widget.Form).Items[0].Widget.(*widget.Select)
 	light := a.Settings().Theme().Color(theme.ColorNameBackground, theme.VariantLight)
 	toggle.SetChecked(true)
 	if !a.Preferences().Bool(darkModePreference) {
@@ -65,5 +67,18 @@ func TestAppearanceSettings(t *testing.T) {
 	toggle.SetChecked(false)
 	if a.Settings().Theme().Color(theme.ColorNameBackground, theme.VariantDark) != light {
 		t.Fatal("light mode was not restored")
+	}
+	choice.SetSelected("Cyberpunk 2077")
+	if !cyberpunkActive() || !toggle.Disabled() {
+		t.Fatal("cyberpunk theme selection was not applied")
+	}
+	a.Settings().SetTheme(newTheme())
+	applyAppearance(a)
+	if !cyberpunkActive() {
+		t.Fatal("theme selection was not restored")
+	}
+	choice.SetSelected("默认主题")
+	if cyberpunkActive() || toggle.Disabled() {
+		t.Fatal("default appearance was not restored")
 	}
 }

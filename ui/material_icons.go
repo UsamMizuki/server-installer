@@ -32,8 +32,29 @@ var materialIcons = func() map[fyne.ThemeIconName]fyne.Resource {
 }()
 
 func (t *installerTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
-	if icon, ok := materialIcons[name]; ok {
+	if icon, ok := adaptiveIcons[name]; ok {
 		return icon
 	}
 	return t.Theme.Icon(name)
 }
+
+// Existing buttons retain their Resource pointer. Resolve its content and cache
+// key against the current theme so their glyph also switches without rebuilding.
+type adaptiveIcon struct{ normal, cyber fyne.Resource }
+
+func (r *adaptiveIcon) active() fyne.Resource {
+	if cyberpunkActive() && r.cyber != nil {
+		return r.cyber
+	}
+	return r.normal
+}
+func (r *adaptiveIcon) Name() string    { return r.active().Name() }
+func (r *adaptiveIcon) Content() []byte { return r.active().Content() }
+
+var adaptiveIcons = func() map[fyne.ThemeIconName]fyne.Resource {
+	out := map[fyne.ThemeIconName]fyne.Resource{}
+	for name, normal := range materialIcons {
+		out[name] = theme.NewThemedResource(&adaptiveIcon{normal: normal, cyber: cyberIcons[name]})
+	}
+	return out
+}()

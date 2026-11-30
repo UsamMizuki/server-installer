@@ -3,16 +3,19 @@ package ui
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"image/color"
 	"server-installer/internal/terminal"
+	"strings"
 )
 
 type terminalTheme struct{ fyne.Theme }
 
 func (t terminalTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
+	if cyberpunkActive() && name == theme.ColorNameBackground {
+		return rgb(0x0C1117)
+	}
 	return fyne.CurrentApp().Settings().Theme().Color(name, variant)
 }
 
@@ -20,24 +23,39 @@ func (t terminalTheme) Size(name fyne.ThemeSizeName) float32 {
 	if name == theme.SizeNamePadding {
 		return 0
 	}
-	return t.Theme.Size(name)
+	return fyne.CurrentApp().Settings().Theme().Size(name)
+}
+func (t terminalTheme) Font(style fyne.TextStyle) fyne.Resource {
+	return fyne.CurrentApp().Settings().Theme().Font(style)
+}
+func (t terminalTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
+	return fyne.CurrentApp().Settings().Theme().Icon(name)
 }
 func terminalSurface(list *widget.List) fyne.CanvasObject {
-	list.HideSeparators = true
-	return container.NewThemeOverride(list, terminalTheme{fyne.CurrentApp().Settings().Theme()})
+	return newCyberLog(list, nil, nil)
 }
 
 type terminalView struct {
-	list *widget.List
-	rows []string
+	list   *widget.List
+	rows   []string
+	source string
+	log    *CyberLog
 }
 
 func newTerminalView() *terminalView {
 	v := &terminalView{}
 	v.list = newSpacedList(func() int { return len(v.rows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(v.rows[i]) })
+	v.log = newCyberLog(v.list, func() string { return v.source }, func() string { return strings.Join(v.rows, "\n") })
 	return v
 }
-func (v *terminalView) SetText(text string) { v.rows = terminal.Lines(text); v.list.Refresh() }
+func (v *terminalView) SetText(text string) {
+	v.rows = terminal.Lines(text)
+	if v.log != nil {
+		v.log.Refresh()
+	} else {
+		v.list.Refresh()
+	}
+}
 
 type terminalRow struct {
 	widget.BaseWidget
@@ -79,6 +97,15 @@ func (r *terminalRowRenderer) Layout(size fyne.Size) {
 func (r *terminalRowRenderer) MinSize() fyne.Size { return fyne.NewSize(1, 23) }
 func (r *terminalRowRenderer) Refresh() {
 	runs := terminal.Runs(previewLine(r.row.text))
+	var roles []fyne.ThemeColorName
+	if cyberpunkActive() {
+		styled := cyberLogRuns(previewLine(r.row.text))
+		runs = nil
+		for _, run := range styled {
+			runs = append(runs, run.Run)
+			roles = append(roles, run.role)
+		}
+	}
 	if len(runs) > 64 {
 		runs = runs[:64]
 		runs[len(runs)-1].Text += "…"
@@ -96,6 +123,9 @@ func (r *terminalRowRenderer) Refresh() {
 		t := r.objects[i].(*canvas.Text)
 		t.Text = run.Text
 		t.Color = theme.Color(theme.ColorNameForeground)
+		if i < len(roles) {
+			t.Color = theme.Color(roles[i])
+		}
 		t.TextStyle.Monospace = run.Monospace
 		r.columns[i] = run.Column
 		t.Refresh()

@@ -23,7 +23,9 @@ func section(title, description string, body fyne.CanvasObject) fyne.CanvasObjec
 	sub := widget.NewLabel(description)
 	sub.Wrapping = fyne.TextWrapWord
 	sub.Importance = widget.LowImportance
-	return surface(container.NewVBox(widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), sub, body))
+	label := newRoleLabel(title, theme.ColorNamePrimary)
+	label.TextStyle.Bold = true
+	return surface(container.NewVBox(label, sub, body))
 }
 func heading(title, description string) fyne.CanvasObject {
 	h := widget.NewRichText(&widget.TextSegment{Text: title, Style: widget.RichTextStyle{TextStyle: fyne.TextStyle{Bold: true}, SizeName: theme.SizeNameHeadingText}})
@@ -42,7 +44,10 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	titles := []string{"安装模板", "自定义安装", "创建模板", "执行进度", "Check", "执行记录", "设置"}
 	icons := []fyne.Resource{theme.HomeIcon(), theme.DocumentCreateIcon(), theme.ContentAddIcon(), theme.MediaPlayIcon(), theme.SearchIcon(), theme.HistoryIcon(), theme.SettingsIcon()}
 	pages := []fyne.CanvasObject{home, taskPage, create, executionPage, checkPage, historyPage, settingsPage}
-	buttons := make([]*widget.Button, len(titles))
+	for i, role := range []visualRegion{regionMenu, regionConfig, regionTerminal, regionExecution, regionScanner, regionJournal, regionMenu} {
+		pages[i] = themedRegion(pages[i], role)
+	}
+	buttons := make([]*actionButton, len(titles))
 	navThemes := make([]*navigationTheme, len(titles))
 	u.navigate = func(index int) {
 		if index == 0 {
@@ -71,7 +76,7 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	var settingsEntry fyne.CanvasObject
 	for i, title := range titles {
 		index := i
-		buttons[i] = widget.NewButtonWithIcon(title, icons[i], func() { u.navigate(index) })
+		buttons[i] = newActionButtonWithIcon(title, icons[i], func() { u.navigate(index) })
 		buttons[i].Alignment = widget.ButtonAlignLeading
 		navThemes[i] = &navigationTheme{}
 		item := container.NewThemeOverride(buttons[i], navThemes[i])
