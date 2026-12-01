@@ -19,7 +19,12 @@ fi
 go test -timeout 2m fyne.io/fyne/v2/internal/painter -run TestFontCache -count=1
 go build -ldflags '-s -w' -o dist/ServerInstaller .
 cp README.md assets/example.sh dist/
+mkdir -p dist/assets
+cp assets/example.sh dist/assets/
 cp docs/THEME_FRAMEWORK.md dist/
+mkdir -p dist/docs/illustrations
+cp docs/THEME_FRAMEWORK.md dist/docs/
+cp docs/illustrations/* dist/docs/illustrations/
 mkdir -p dist/licenses
 cp assets/material-symbols/LICENSE dist/licenses/Material-Symbols-LICENSE.txt
 cp third_party/fyne/LICENSE dist/licenses/Fyne-LICENSE.txt

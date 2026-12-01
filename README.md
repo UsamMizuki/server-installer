@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Server Installer — Linux 脚本批量运行器" width="880" />
+<img src="docs/illustrations/mahoyo-mansion.png" alt="冬夜洋馆里，青子拿来任务清单，有珠捧着茶杯安静地听她说话" width="960" />
 
 # Server Installer
 
@@ -8,16 +8,23 @@
 
 [![Build](https://github.com/UsamMizuki/server-installer/actions/workflows/build.yml/badge.svg)](https://github.com/UsamMizuki/server-installer/actions/workflows/build.yml)
 ![Go](https://img.shields.io/badge/Go-1.26.5-00ADD8?logo=go&logoColor=white)
-![Desktop](https://img.shields.io/badge/Desktop-Fyne-B83F69)
-![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Ubuntu-F8BBD0)
+![Desktop](https://img.shields.io/badge/Desktop-Fyne-526A9B)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Ubuntu-7ABFB4)
 
-[下载正式版](https://github.com/UsamMizuki/server-installer/releases/latest) · [快速开始](#快速开始) · [从源码构建](#从源码构建) · [工作原理](#工作原理)
+[下载正式版](https://github.com/UsamMizuki/server-installer/releases/latest) · [快速开始](#快速开始) · [界面与主题](#界面与主题) · [从源码构建](#从源码构建)
 
 </div>
 
-Server Installer 是一个 Go + Fyne 单体桌面应用，提供中文界面与樱花粉主题。它通过 SSH / SFTP 完成临时批量安装，不需要部署 Web 服务端，也不维护长期服务器资产。安装步骤、文件解压、服务启动和清理策略由你自己的 `.sh` 脚本控制。
+Server Installer 是一个 Go + Fyne 单体桌面应用，通过 SSH / SFTP 在多台 Linux 服务器上运行你自己的 `.sh` 脚本。中文界面、可复用模板、并发执行、摘要校验和完整日志，都放在一个桌面窗口里。
 
-<img src="docs/hero.png" alt="樱花树下，小猫带着服务器一起工作" width="960" />
+不需要额外部署 Web 服务端或常驻 Agent；安装步骤、文件解压、服务启动和清理策略由脚本控制。
+
+<table>
+<tr>
+<td width="50%"><img src="docs/illustrations/mahoyo-aoko-snow.png" alt="夕照与雪中的青子，抱着夹有 Server Installer 书签的记录册" width="460" /></td>
+<td width="50%"><img src="docs/illustrations/mahoyo-alice-tea.png" alt="午后，有珠在洋馆沙发上翻书，纸兔停在书页边" width="460" /></td>
+</tr>
+</table>
 
 ## 可以做什么
 
@@ -33,6 +40,7 @@ Server Installer 是一个 Go + Fyne 单体桌面应用，提供中文界面与�
 | 实时输出 | 按机器查看 stdout / stderr、状态、耗时及退出码，使用等宽终端式显示 |
 | Check | 对当前批次机器运行自定义命令；命令可在设置保存，执行输出仅临时显示 |
 | 执行记录 | SQLite 保存结果及完整输出，支持日期/结果筛选、累计成功统计、删除和 CSV 导出 |
+| 界面主题 | 默认主题与 Cyberpunk 2077；支持注册新主题，资源按需加载并共享复用 |
 
 ## 快速开始
 
@@ -60,14 +68,18 @@ tar -xzf ServerInstaller-ubuntu-amd64.tar.gz
 
 ### 执行一次安装
 
+<img src="docs/illustrations/mahoyo-comic-start.png" alt="洋馆小剧场：青子准备一口气开始，有珠拉住她，提醒先确认目标地址" width="960" />
+
+| 01 · 准备 | 02 · 核对 | 03 · 执行 | 04 · 收尾 |
+| --- | --- | --- | --- |
+| 选择模板或自己的脚本 | 确认目标、认证与附件 | 按设定并发运行，查看输出 | 检查退出码，保存或导出记录 |
+
 1. 从主页选择已创建的模板，或打开「自定义安装」。模板通过独立的「创建模板」菜单管理。
 2. 输入任务名称和目标，每行一个，例如 `192.168.1.10`、`192.168.1.11:2222`、`[::1]:2222`。
 3. 填写 SSH 用户名和密码，或选择私钥；个别服务器可以单独覆盖认证。
 4. 选择 `.sh` 脚本。按需添加附件并指定附件目录，附件可以为空。
 5. 设置并发数、连接/执行超时及 SHA256 校验，点击开始。
 6. 在「执行进度」选择机器查看实时输出；结束后在「执行记录」查看完整日志或导出 CSV。
-
-<img src="docs/workflow.png" alt="小猫的安装流程：选好模板、上传文件、多机运行、查看记录" width="960" />
 
 ## 脚本与附件如何落地
 
@@ -97,9 +109,27 @@ SSH 连接成功后，Worker Pool 为每台机器分别上传文件、按需校�
 
 输出支持中英文终端列宽、Tab、回车覆盖、退格及常见 ANSI 控制码清理；这里是日志查看器，不是完整的交互式终端。
 
-## 本地数据与字体
+### 文件一致，结果可查
 
-主题的扩展方式、资源共享规则和失败回退见 [通用主题框架说明](docs/THEME_FRAMEWORK.md)。新增常规主题通过定义文件注册，设置页自动发现；现有主题的布局和交互保持不变。
+<img src="docs/illustrations/mahoyo-comic-check.png" alt="洋馆小剧场：青子觉得文件看着一样，有珠拿出 SHA256 核对摘要" width="960" />
+
+- **上传时核对文件。** 本地在上传过程中计算 SHA256，远端运行 `sha256sum` 返回摘要，再比较两端结果。
+- **执行时观察状态。** 各台机器分别记录输出、耗时和退出码；单机失败不阻塞其他目标。
+- **结束后留下记录。** 安装结果及完整日志存入 SQLite，可按条件查找或导出 CSV；Check 输出仅临时显示。
+
+<img src="docs/illustrations/mahoyo-comic-retry.png" alt="洋馆小剧场：纸兔送出并行任务，有珠提醒青子只重试失败的目标" width="960" />
+
+## 界面与主题
+
+<img src="docs/illustrations/mahoyo-garden.png" alt="月下洋馆庭院，青子与有珠看着带回任务纸签的小纸兔" width="960" />
+
+外观可以换，任务流程保持一致。默认主题支持明暗切换，Cyberpunk 2077 使用固定暗色；切换主题保留已打开的页面和弹窗，不中断安装或 Check 任务。
+
+主题注册表统一管理配色、字体、图标、纹理和样式能力。新增常规主题只需增加定义与资源，设置页会自动发现。资源在选择主题时按需准备，字体解析继续使用共享缓存；当前没有启用完整卸载旧主题资源的实验方案。
+
+扩展方式与失败回退见 [通用主题框架说明](docs/THEME_FRAMEWORK.md)。
+
+## 本地数据与字体
 
 | 路径 | 用途 |
 | --- | --- |
@@ -166,6 +196,7 @@ go test -race ./internal/...
 server-installer/
 ├── main.go                  # 桌面入口
 ├── ui/                      # 页面、主题、输出显示及平台适配
+│   └── themes/              # 主题定义契约、注册表和共享资源
 ├── internal/
 │   ├── connection/          # SSH 认证与主机密钥
 │   ├── transfer/            # SFTP 与远端摘要校验
@@ -187,3 +218,11 @@ server-installer/
 连接、上传、执行和调度相互独立。新任务类型可以实现 `task.Executor`；连接层预留可替换 Dialer，日志使用标准库 `slog`。界面后台更新通过 `fyne.Do` 回到 Fyne 主线程。
 
 依赖环境参考：[Fyne 开发环境](https://docs.fyne.io/started/quick/) · [Fyne 后台线程更新](https://docs.fyne.io/started/goroutines/) · [GitHub Go 构建文档](https://docs.github.com/en/actions/tutorials/build-and-test-code/go)。
+
+## 关于这些插图
+
+<img src="docs/illustrations/mahoyo-comic-finish.png" alt="洋馆小剧场：任务完成，有珠收好执行记录，两人终于可以安心喝茶" width="960" />
+
+八张 AI 同人插画以《魔法使いの夜／魔法使之夜》的苍崎青子与久远寺有珠为主角，形象与氛围参考 [原作 CG 图集](https://www.ymgal.games/co/picset/218554194414534656) 及 [TYPE-MOON 官方角色介绍](https://typemoon.com/products/mahoyo/character/)。角色归 TYPE-MOON 所有；图集原图只用于绘制参考，未随项目分发。
+
+洋馆、茶与纸兔之间的四则小剧场是本项目创作的轻松番外，用魔术记录册引入 Server Installer 的目标确认、摘要校验、失败重试和执行记录；不属于原作剧情，也不是程序界面截图。插图使用内置 image_gen 重绘，绘制说明和完整提示词见 [插图记录](docs/illustrations/README.md)。

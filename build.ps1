@@ -22,7 +22,12 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Copy-Item -LiteralPath README.md -Destination dist\README.md
 Copy-Item -LiteralPath docs\CYBERPUNK_THEME.md -Destination dist\CYBERPUNK_THEME.md
 Copy-Item -LiteralPath docs\THEME_FRAMEWORK.md -Destination dist\THEME_FRAMEWORK.md
+New-Item -ItemType Directory -Force dist\docs\illustrations | Out-Null
+Copy-Item -LiteralPath docs\THEME_FRAMEWORK.md -Destination dist\docs\THEME_FRAMEWORK.md
+Get-ChildItem -LiteralPath docs\illustrations -File | Copy-Item -Destination dist\docs\illustrations
 Copy-Item -LiteralPath assets\example.sh -Destination dist\example.sh
+New-Item -ItemType Directory -Force dist\assets | Out-Null
+Copy-Item -LiteralPath assets\example.sh -Destination dist\assets\example.sh
 New-Item -ItemType Directory -Force dist\licenses | Out-Null
 Copy-Item -LiteralPath assets\material-symbols\LICENSE -Destination dist\licenses\Material-Symbols-LICENSE.txt
 Copy-Item -LiteralPath assets\themes\cyberpunk\JetBrainsMono-OFL.txt -Destination dist\licenses\JetBrainsMono-OFL.txt
