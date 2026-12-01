@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image/color"
-	"server-installer/ui/themes"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -26,6 +25,7 @@ func (f *themeFrame) CreateRenderer() fyne.WidgetRenderer {
 	top := canvas.NewImageFromResource(nil)
 	bottom := canvas.NewImageFromResource(nil)
 	r := &themeFrameRenderer{owner: f, top: top, bottom: bottom}
+	r.fills = []*canvas.Rectangle{canvas.NewRectangle(color.Transparent), canvas.NewRectangle(color.Transparent)}
 	for i := 0; i < 8; i++ {
 		r.lines = append(r.lines, canvas.NewLine(color.Transparent))
 	}
@@ -37,10 +37,11 @@ type themeFrameRenderer struct {
 	owner       *themeFrame
 	top, bottom *canvas.Image
 	lines       []*canvas.Line
+	fills       []*canvas.Rectangle
 }
 
 func (r *themeFrameRenderer) Objects() []fyne.CanvasObject {
-	out := []fyne.CanvasObject{r.top, r.bottom}
+	out := []fyne.CanvasObject{r.fills[0], r.fills[1], r.top, r.bottom}
 	for _, l := range r.lines {
 		out = append(out, l)
 	}
@@ -50,6 +51,10 @@ func (r *themeFrameRenderer) MinSize() fyne.Size { return fyne.NewSize(0, 0) }
 func (r *themeFrameRenderer) Destroy()           {}
 func (r *themeFrameRenderer) Layout(s fyne.Size) {
 	c := fyne.Min(12, fyne.Min(s.Width, s.Height)/3)
+	r.fills[0].Move(fyne.NewPos(c, 0))
+	r.fills[0].Resize(fyne.NewSize(s.Width-c, s.Height-c))
+	r.fills[1].Move(fyne.NewPos(0, c))
+	r.fills[1].Resize(fyne.NewSize(s.Width-c, s.Height-c))
 	r.top.Move(fyne.NewPos(0, 0))
 	r.top.Resize(fyne.NewSize(c, c))
 	r.bottom.Move(fyne.NewPos(s.Width-c, s.Height-c))
@@ -62,13 +67,13 @@ func (r *themeFrameRenderer) Layout(s fyne.Size) {
 }
 func (r *themeFrameRenderer) Refresh() {
 	th := r.owner.themeSource()
-	r.top.Resource = nil
-	if resource := currentThemeTexture(themes.CornerTop); resource != nil {
-		r.top.Resource = theme.NewColoredResource(resource, theme.ColorNameBackground)
-	}
-	r.bottom.Resource = nil
-	if resource := currentThemeTexture(themes.CornerBottom); resource != nil {
-		r.bottom.Resource = theme.NewColoredResource(resource, theme.ColorNameBackground)
+	// Fill the retained triangles instead of painting workspace-colored masks.
+	// Transparent cuts now work over dialog backgrounds as well as the workspace.
+	r.top.Resource = theme.NewColoredResource(fyne.NewStaticResource("panel-retained-top.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M12 0V12H0Z"/></svg>`)), colorPanelSurface)
+	r.bottom.Resource = theme.NewColoredResource(fyne.NewStaticResource("panel-retained-bottom.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M0 0H12L0 12Z"/></svg>`)), colorPanelSurface)
+	for _, fill := range r.fills {
+		fill.FillColor = th.Color(colorPanelSurface, theme.VariantDark)
+		fill.Refresh()
 	}
 	for i, l := range r.lines {
 		l.StrokeColor = th.Color(colorPanelBorder, theme.VariantDark)

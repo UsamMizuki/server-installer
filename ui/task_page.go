@@ -83,7 +83,11 @@ func (u *application) taskPage() fyne.CanvasObject {
 	u.authTabs = authTabs
 	authTabs.OnSelected = func(tab *container.TabItem) { u.useKey = tab.Text == "私钥认证" }
 	auth := container.NewVBox(widget.NewForm(widget.NewFormItem("用户名", u.user)), u.authenticationFields(), container.NewHBox(newActionButton("单机认证覆盖", u.editOverride), newActionButton("测试首台连接", u.testConnection)))
-	files := container.NewBorder(container.NewVBox(widget.NewForm(widget.NewFormItem("附件上传目录", u.remote)), container.NewHBox(add, newActionButton("清空", func() { u.attachments = nil; u.files.SetText("无附件（可直接执行脚本）") }))), nil, nil, nil, newVScroll(u.files))
+	var attachmentList fyne.CanvasObject = newVScroll(u.files)
+	if u.templateMode {
+		attachmentList = newAttachmentViewport(u.files)
+	}
+	files := container.NewBorder(container.NewVBox(widget.NewForm(widget.NewFormItem("附件上传目录", u.remote)), container.NewHBox(add, newActionButton("清空", func() { u.attachments = nil; u.files.SetText("无附件（可直接执行脚本）") }))), nil, nil, nil, attachmentList)
 	scriptForm := widget.NewForm(widget.NewFormItem("Shell 脚本", container.NewBorder(nil, nil, nil, newActionButton("浏览 .sh", func() { u.pick("选择 Shell 脚本", u.script) }), u.script)), widget.NewFormItem("脚本运行目录", u.scriptDir))
 	parameters := widget.NewForm(widget.NewFormItem("并发数", u.concurrency), widget.NewFormItem("连接超时 / 秒", u.connectTimeout), widget.NewFormItem("执行超时 / 秒", u.executeTimeout))
 	advanced := container.NewVBox(parameters, u.verify)

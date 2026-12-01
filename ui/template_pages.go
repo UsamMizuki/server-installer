@@ -71,7 +71,7 @@ func (u *application) templateFromForm() (templates.Template, error) {
 	return templates.Template{Name: strings.TrimSpace(u.name.Text), Password: u.password.Text, Passphrase: u.passphrase.Text, Script: u.script.Text, ScriptDir: u.scriptDir.Text, AttachmentDir: u.remote.Text, User: u.user.Text, KeyPath: u.key.Text, Files: append([]string(nil), u.attachments...), UseKey: u.useKey, Verify: u.verify.Checked, Concurrency: values[0], MaxConcurrency: values[1], ConnectSeconds: values[2], ExecuteSeconds: values[3]}, nil
 }
 func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) fyne.CanvasObject {
-	form := container.NewVBox(widget.NewForm(widget.NewFormItem("模板名称", u.name), widget.NewFormItem("默认用户名", u.user)), u.authenticationFields(), widget.NewLabel("密码与私钥口令随模板保存到本地，执行时自动填入。"))
+	form := container.NewVBox(u.authenticationFormRows([]*widget.FormItem{widget.NewFormItem("模板名称", u.name), widget.NewFormItem("默认用户名", u.user)}), widget.NewLabel("密码与私钥口令随模板保存到本地，执行时自动填入。"))
 	save := newActionButton("保存安装模板", func() {
 		t, err := u.templateFromForm()
 		if err != nil {
@@ -123,13 +123,13 @@ func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) 
 	if u.editingName != "" {
 		save.SetText("保存修改")
 	}
-	content := container.NewAppTabs(container.NewTabItem("基本信息", newVScroll(surface(form))), container.NewTabItem("脚本与附件", surface(container.NewBorder(script, nil, nil, nil, files))), container.NewTabItem("执行参数", newVScroll(surface(advanced))))
+	content := container.NewAppTabs(container.NewTabItem("基本信息", surface(form)), container.NewTabItem("脚本与附件", surface(container.NewBorder(script, nil, nil, nil, files))), container.NewTabItem("执行参数", surface(advanced)))
 	u.editorTabs = content
 	title := "创建安装模板"
 	if u.editingName != "" {
-		title = "编辑安装模板"
+		return container.NewVScroll(inset(container.NewVBox(content, save), scrollContentGutter))
 	}
-	return container.NewBorder(heading(title, "保存脚本、附件、认证及执行参数；不执行任务"), inset(container.NewHBox(save), 8), nil, nil, content)
+	return container.NewBorder(heading(title, "保存脚本、附件、认证及执行参数；不执行任务"), nil, nil, nil, container.NewVScroll(inset(container.NewVBox(content, save), scrollContentGutter)))
 }
 func (u *application) templateHome() fyne.CanvasObject {
 	list := container.New(&templateGrid{})
@@ -216,9 +216,11 @@ func (u *application) runTemplate(t templates.Template) {
 		u.launch(j)
 	})
 	run.Importance = widget.HighImportance
-	content := container.NewVBox(widget.NewLabel("模板："+t.Name), widget.NewLabel("目标服务器（每行一个 IP）"), r.targets, widget.NewForm(widget.NewFormItem("登录用户名", r.user)), r.authenticationFields(), newActionButton("单机认证覆盖", r.editOverride))
-	d = dialog.NewCustom("执行安装模板", "取消", container.NewBorder(nil, run, nil, nil, newVScroll(content)), u.win)
-	d.Resize(fyne.NewSize(660, 520))
+	content := container.NewVBox(r.targets, r.authenticationForm(true), newActionButton("单机认证覆盖", r.editOverride), run)
+	// Symmetric padding keeps the entire form centered; keep both actions in
+	// the same flow so a growing viewport cannot separate them vertically.
+	d = dialog.NewCustom("执行安装模板 · "+t.Name, "取消", container.NewVScroll(inset(content, scrollContentGutter)), u.win)
+	d.Resize(fyne.NewSize(660, 480))
 	d.Show()
 }
 

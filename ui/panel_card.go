@@ -5,6 +5,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"image/color"
 )
 
 // Retain Card's native layout while separating the panel from the workspace.
@@ -43,6 +44,8 @@ func (r *panelCardRenderer) Refresh() {
 	panel.FillColor = th.Color(colorPanelSurface, theme.VariantLight)
 	panel.Shadow = canvas.Shadow{Color: th.Color(colorPanelShadow, theme.VariantLight), BlurRadius: 12, Offset: fyne.NewPos(0, 3)}
 	if currentThemeStyle().PanelFrame {
+		panel.FillColor = color.Transparent
+		panel.Shadow = canvas.Shadow{}
 		panel.CornerRadius = 0
 		r.frame.Show()
 		r.frame.Refresh()

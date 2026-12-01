@@ -57,13 +57,13 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		return label
 	}
 	cards := container.New(&settingsGrid{},
-		section("外观 / Appearance", "即时切换并保存；不会中断正在执行的任务。", container.NewVBox(widget.NewForm(widget.NewFormItem("界面主题", choice)), dark, preview)),
 		section("执行限制", "对下一次任务生效，最大支持 128 并发。", widget.NewForm(widget.NewFormItem("最大并发数", u.maxConcurrent))),
 		section("主机信任", "首次连接记录密钥；密钥变更时拒绝连接。", wrapped("known_hosts："+u.hosts.Path)),
 		section("本地数据", "模板密码与私钥口令随模板保存在本地。", wrapped("历史与程序日志目录："+u.data)),
 	)
-	general := newVScroll(container.NewVBox(heading("常规设置", "管理界面外观、任务限制和本地数据。"), cards))
-	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("Check 命令", themedRegion(u.checkSettings(), regionScanner)))
+	general := newVScroll(container.NewVBox(heading("常规设置", "管理任务限制、主机信任和本地数据。"), cards))
+	appearance := newVScroll(container.NewVBox(heading("外观设置", "即时切换并保存；不会中断正在执行的任务。"), container.New(&settingsGrid{}, section("主题与显示", "选择主题、明暗模式并预览显示效果。", container.NewVBox(widget.NewForm(widget.NewFormItem("界面主题", choice)), dark, preview)))))
+	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("外观设置", appearance), container.NewTabItem("Check 命令", themedRegion(u.checkSettings(), regionScanner)))
 	return u.settingsTabs
 }
 

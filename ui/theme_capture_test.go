@@ -178,7 +178,7 @@ func TestThemeCapture(t *testing.T) {
 	capture("13-history-dialog")
 	closeTop()
 	u.navigate(6)
-	u.settingsTabs.SelectIndex(1)
+	u.settingsTabs.SelectIndex(2)
 	capture("14-check-settings")
 }
 

@@ -29,7 +29,7 @@ func TestThemeSwitchMemoryProfile(t *testing.T) {
 	u := &application{app: a, win: w, data: data, hosts: &connection.Hosts{Path: filepath.Join(data, "known_hosts")}, maxConcurrent: entry("128")}
 	w.SetContent(u.settingsPage())
 	w.Resize(fyne.NewSize(900, 640))
-	general := u.settingsTabs.Items[0].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
+	general := u.settingsTabs.Items[1].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
 	appearance := general.Objects[1].(*fyne.Container).Objects[0].(*panelCard).Content.(*fyne.Container)
 	controls := appearance.Objects[0].(*fyne.Container).Objects[2].(*fyne.Container)
 	choice := controls.Objects[0].(*widget.Form).Items[0].Widget.(*widget.Select)
