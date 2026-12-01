@@ -20,6 +20,12 @@ import (
 	"server-installer/internal/task"
 )
 
+// Compatibility assertion helper: production widgets do not inspect theme IDs.
+func cyberpunkActive() bool {
+	t := currentInstallerTheme()
+	return t != nil && t.prepared.Definition.ID == cyberpunkThemeID
+}
+
 func TestThemeRoundTripPreservesDefaultAndGlyphs(t *testing.T) {
 	a := test.NewApp()
 	defer a.Quit()

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image/color"
+	"server-installer/ui/themes"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -11,20 +12,20 @@ import (
 
 // Fixed-size atlas-style corners and viewport-sized line segments. No raster
 // shader, blurred backdrop, texture regeneration or frame timer is involved.
-type cyberFrame struct {
+type themeFrame struct {
 	widget.BaseWidget
 	themeSource func() fyne.Theme
 }
 
-func newCyberFrame(source func() fyne.Theme) *cyberFrame {
-	f := &cyberFrame{themeSource: source}
+func newThemeFrame(source func() fyne.Theme) *themeFrame {
+	f := &themeFrame{themeSource: source}
 	f.ExtendBaseWidget(f)
 	return f
 }
-func (f *cyberFrame) CreateRenderer() fyne.WidgetRenderer {
-	top := canvas.NewImageFromResource(theme.NewColoredResource(cyberResource("cut-top.svg"), theme.ColorNameBackground))
-	bottom := canvas.NewImageFromResource(theme.NewColoredResource(cyberResource("cut-bottom.svg"), theme.ColorNameBackground))
-	r := &cyberFrameRenderer{owner: f, top: top, bottom: bottom}
+func (f *themeFrame) CreateRenderer() fyne.WidgetRenderer {
+	top := canvas.NewImageFromResource(nil)
+	bottom := canvas.NewImageFromResource(nil)
+	r := &themeFrameRenderer{owner: f, top: top, bottom: bottom}
 	for i := 0; i < 8; i++ {
 		r.lines = append(r.lines, canvas.NewLine(color.Transparent))
 	}
@@ -32,22 +33,22 @@ func (f *cyberFrame) CreateRenderer() fyne.WidgetRenderer {
 	return r
 }
 
-type cyberFrameRenderer struct {
-	owner       *cyberFrame
+type themeFrameRenderer struct {
+	owner       *themeFrame
 	top, bottom *canvas.Image
 	lines       []*canvas.Line
 }
 
-func (r *cyberFrameRenderer) Objects() []fyne.CanvasObject {
+func (r *themeFrameRenderer) Objects() []fyne.CanvasObject {
 	out := []fyne.CanvasObject{r.top, r.bottom}
 	for _, l := range r.lines {
 		out = append(out, l)
 	}
 	return out
 }
-func (r *cyberFrameRenderer) MinSize() fyne.Size { return fyne.NewSize(0, 0) }
-func (r *cyberFrameRenderer) Destroy()           {}
-func (r *cyberFrameRenderer) Layout(s fyne.Size) {
+func (r *themeFrameRenderer) MinSize() fyne.Size { return fyne.NewSize(0, 0) }
+func (r *themeFrameRenderer) Destroy()           {}
+func (r *themeFrameRenderer) Layout(s fyne.Size) {
 	c := fyne.Min(12, fyne.Min(s.Width, s.Height)/3)
 	r.top.Move(fyne.NewPos(0, 0))
 	r.top.Resize(fyne.NewSize(c, c))
@@ -59,8 +60,16 @@ func (r *cyberFrameRenderer) Layout(s fyne.Size) {
 		r.lines[i].Position2 = fyne.NewPos(p[2], p[3])
 	}
 }
-func (r *cyberFrameRenderer) Refresh() {
+func (r *themeFrameRenderer) Refresh() {
 	th := r.owner.themeSource()
+	r.top.Resource = nil
+	if resource := currentThemeTexture(themes.CornerTop); resource != nil {
+		r.top.Resource = theme.NewColoredResource(resource, theme.ColorNameBackground)
+	}
+	r.bottom.Resource = nil
+	if resource := currentThemeTexture(themes.CornerBottom); resource != nil {
+		r.bottom.Resource = theme.NewColoredResource(resource, theme.ColorNameBackground)
+	}
 	for i, l := range r.lines {
 		l.StrokeColor = th.Color(colorPanelBorder, theme.VariantDark)
 		l.StrokeWidth = 1

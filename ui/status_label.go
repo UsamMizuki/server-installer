@@ -55,7 +55,7 @@ type statusRenderer struct {
 
 func (r *statusRenderer) Refresh() {
 	r.WidgetRenderer.Refresh()
-	if !cyberpunkActive() {
+	if !currentThemeStyle().ColorizeStatus {
 		return
 	}
 	role := r.label.role

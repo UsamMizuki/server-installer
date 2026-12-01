@@ -6,16 +6,17 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"server-installer/ui/themes"
 	"strings"
 )
 
 type installerTheme struct {
 	fyne.Theme
-	font    fyne.Resource
-	bold    fyne.Resource
-	mono    fyne.Resource
-	variant fyne.ThemeVariant
-	style   themeID
+	font     fyne.Resource
+	bold     fyne.Resource
+	mono     fyne.Resource
+	variant  fyne.ThemeVariant
+	prepared *themes.Prepared
 }
 
 func newTheme() fyne.Theme {
@@ -37,17 +38,29 @@ func newTheme() fyne.Theme {
 	if t.font != nil && !strings.Contains(strings.ToLower(t.font.Name()), "msyh") {
 		t.bold = t.font
 	}
+	prepared, err := themeCatalog.Prepare(defaultThemeID)
+	if err != nil {
+		fyne.LogError("Loading default theme resources", err)
+		definition, _ := themeCatalog.Lookup(defaultThemeID)
+		prepared = &themes.Prepared{Definition: definition}
+	}
+	t.prepared = prepared
 	return t
 }
 func (t *installerTheme) Font(style fyne.TextStyle) fyne.Resource {
+	role := themes.Body
 	if style.Monospace {
-		if t.style == cyberpunkThemeID {
-			return cyberMonoFont
+		role = themes.Monospace
+	} else if style.Bold {
+		role = themes.Bold
+	}
+	if !style.Symbol {
+		if resource := t.prepared.Fonts[role]; resource != nil {
+			return resource
 		}
-		if t.mono != nil {
-			return t.mono
-		}
-		return t.Theme.Font(style)
+	}
+	if style.Monospace && t.mono != nil {
+		return t.mono
 	}
 	if t.font != nil && !style.Symbol {
 		if style.Bold && t.bold != nil {
@@ -61,109 +74,35 @@ func (t *installerTheme) Font(style fyne.TextStyle) fyne.Resource {
 const darkModePreference = "appearance.dark"
 
 func applyAppearance(a fyne.App) {
-	(themeManager{app: a}).Apply()
-}
-
-func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
-	p := t.palette()
-	switch name {
-	case colorPanelSurface:
-		return p.surface
-	case colorPanelBorder:
-		return p.outlineVariant
-	case colorPanelShadow:
-		return p.shadow
-	case colorActivity:
-		if t.style == cyberpunkThemeID {
-			return cyberCyan
-		}
-		return p.primary
-	case colorSecondaryText:
-		return p.onSurfaceVariant
-	case theme.ColorNameBackground:
-		return p.background
-	case theme.ColorNameForeground:
-		return p.onSurface
-	case theme.ColorNameDisabled:
-		return p.onSurfaceVariant
-	case theme.ColorNamePrimary, theme.ColorNameHyperlink:
-		return p.primary
-	case theme.ColorNameForegroundOnPrimary:
-		return p.onPrimary
-	case theme.ColorNameButton:
-		return p.surfaceContainer
-	case theme.ColorNameDisabledButton:
-		return p.surfaceContainer
-	case theme.ColorNameInputBackground:
-		return p.input
-	case theme.ColorNameInputBorder:
-		return p.outline
-	case theme.ColorNameSeparator:
-		return p.outlineVariant
-	case theme.ColorNameSelection:
-		return p.primaryContainer
-	case theme.ColorNameFocus:
-		return p.focus
-	case theme.ColorNameHover:
-		return p.hover
-	case theme.ColorNamePressed:
-		return p.focus
-	case theme.ColorNameScrollBar:
-		return p.scrollbar
-	case theme.ColorNameShadow, theme.ColorNameScrollBarBackground:
-		return color.Transparent
-	case theme.ColorNameError:
-		return p.error
-	case theme.ColorNameSuccess:
-		return p.success
-	case theme.ColorNameWarning:
-		return p.warning
-	case theme.ColorNameForegroundOnError, theme.ColorNameForegroundOnSuccess, theme.ColorNameForegroundOnWarning:
-		return p.onStatus
+	if err := (themeManager{app: a}).Apply(); err != nil {
+		fyne.LogError("Applying appearance", err)
 	}
-	if t.style == cyberpunkThemeID {
-		switch name {
-		case theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground, theme.ColorNameHeaderBackground:
-			return rgb(0x22282E)
-		case theme.ColorNamePlaceHolder:
-			return p.onSurfaceVariant
-		}
+}
+func (t *installerTheme) selectedVariant() themes.Variant {
+	if t.variant == theme.VariantDark {
+		return t.prepared.Definition.Dark
+	}
+	return t.prepared.Definition.Light
+}
+func (t *installerTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
+	if c := t.selectedVariant().Colors[name]; c != nil {
+		return c
 	}
 	return t.Theme.Color(name, t.variant)
 }
-
 func (t *installerTheme) Size(name fyne.ThemeSizeName) float32 {
-	if t.style == cyberpunkThemeID {
-		switch name {
-		case theme.SizeNameButtonRadius, theme.SizeNameCardRadius, theme.SizeNameDialogRadius, theme.SizeNameInputRadius, theme.SizeNameSelectionRadius, theme.SizeNameScrollBarRadius:
-			return 0
-		}
-	}
-	switch name {
-	case theme.SizeNameScrollBar:
-		return 8
-	case theme.SizeNameScrollBarSmall:
-		return 4
-	case theme.SizeNameScrollBarRadius:
-		return 4
-	case theme.SizeNameButtonRadius:
-		return 10
-	case theme.SizeNameCardRadius:
-		return 12
-	case theme.SizeNameDialogRadius:
-		return 24
-	case theme.SizeNamePadding:
-		return 10
-	case theme.SizeNameInnerPadding:
-		return 8
-	case theme.SizeNameInputRadius:
-		return 12
-	case theme.SizeNameInputBorder:
-		return 1
-	case theme.SizeNameSelectionRadius:
-		return 20
-	case theme.SizeNameText:
-		return 15
+	if size, ok := t.selectedVariant().Sizes[name]; ok {
+		return size
 	}
 	return t.Theme.Size(name)
+}
+func (t *installerTheme) RegionColor(role themes.Region, name fyne.ThemeColorName) (color.Color, bool) {
+	c, ok := t.selectedVariant().Regions[role][name]
+	return c, ok
+}
+func (t *installerTheme) titleFont() fyne.Resource {
+	if font := t.prepared.Fonts[themes.Title]; font != nil {
+		return font
+	}
+	return t.Font(fyne.TextStyle{Bold: true})
 }

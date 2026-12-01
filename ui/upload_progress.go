@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// Native progress behavior with a compact readout when a Cyberpunk HUD pane is
+// Native progress behavior with an optional compact readout when a pane is
 // too narrow for the original MB/percentage text. The formatter is unchanged.
 type uploadProgress struct{ widget.ProgressBar }
 
@@ -30,7 +30,7 @@ type uploadProgressRenderer struct {
 }
 
 func (r *uploadProgressRenderer) MinSize() fyne.Size {
-	if cyberpunkActive() {
+	if currentThemeStyle().CompactProgress {
 		return fyne.NewSize(64, r.WidgetRenderer.MinSize().Height)
 	}
 	return r.WidgetRenderer.MinSize()
@@ -42,7 +42,7 @@ func (r *uploadProgressRenderer) readout() {
 	if r.bar.TextFormatter != nil {
 		label.Text = r.bar.TextFormatter()
 	}
-	if cyberpunkActive() && fyne.MeasureText(label.Text, label.TextSize, label.TextStyle).Width > r.bar.Size().Width-2*theme.InnerPadding() {
+	if currentThemeStyle().CompactProgress && fyne.MeasureText(label.Text, label.TextSize, label.TextStyle).Width > r.bar.Size().Width-2*theme.InnerPadding() {
 		label.Text = fmt.Sprintf("%.0f%%", r.bar.Value*100)
 	}
 	label.Refresh()

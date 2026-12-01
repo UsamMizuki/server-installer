@@ -7,14 +7,15 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"image/color"
 	"server-installer/internal/terminal"
+	"server-installer/ui/themes"
 	"strings"
 )
 
 type terminalTheme struct{ fyne.Theme }
 
 func (t terminalTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
-	if cyberpunkActive() && name == theme.ColorNameBackground {
-		return rgb(0x0C1117)
+	if name == theme.ColorNameBackground {
+		return fyne.CurrentApp().Settings().Theme().Color(themes.TerminalBackground, variant)
 	}
 	return fyne.CurrentApp().Settings().Theme().Color(name, variant)
 }
@@ -32,20 +33,20 @@ func (t terminalTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
 	return fyne.CurrentApp().Settings().Theme().Icon(name)
 }
 func terminalSurface(list *widget.List) fyne.CanvasObject {
-	return newCyberLog(list, nil, nil)
+	return newTerminalLog(list, nil, nil)
 }
 
 type terminalView struct {
 	list   *widget.List
 	rows   []string
 	source string
-	log    *CyberLog
+	log    *terminalLog
 }
 
 func newTerminalView() *terminalView {
 	v := &terminalView{}
 	v.list = newSpacedList(func() int { return len(v.rows) }, func() fyne.CanvasObject { return newTerminalRow() }, func(i widget.ListItemID, o fyne.CanvasObject) { o.(*terminalRow).SetText(v.rows[i]) })
-	v.log = newCyberLog(v.list, func() string { return v.source }, func() string { return strings.Join(v.rows, "\n") })
+	v.log = newTerminalLog(v.list, func() string { return v.source }, func() string { return strings.Join(v.rows, "\n") })
 	return v
 }
 func (v *terminalView) SetText(text string) {
@@ -98,8 +99,8 @@ func (r *terminalRowRenderer) MinSize() fyne.Size { return fyne.NewSize(1, 23) }
 func (r *terminalRowRenderer) Refresh() {
 	runs := terminal.Runs(previewLine(r.row.text))
 	var roles []fyne.ThemeColorName
-	if cyberpunkActive() {
-		styled := cyberLogRuns(previewLine(r.row.text))
+	if currentThemeStyle().ColorizeLogs {
+		styled := styledTerminalRuns(previewLine(r.row.text))
 		runs = nil
 		for _, run := range styled {
 			runs = append(runs, run.Run)

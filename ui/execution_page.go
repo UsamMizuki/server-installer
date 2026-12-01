@@ -111,7 +111,7 @@ func (u *application) executionPage() fyne.CanvasObject {
 	attachments := container.NewBorder(widget.NewLabelWithStyle("附件上传进度", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), u.uploadEmpty, nil, nil, u.uploadList)
 	left := newVSplit(container.NewBorder(widget.NewLabelWithStyle("服务器", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), nil, nil, nil, u.servers), attachments)
 	left.Offset = 0.6
-	u.logView = newCyberLog(u.logs, func() string {
+	u.logView = newTerminalLog(u.logs, func() string {
 		if u.selected >= 0 && u.selected < len(u.rows) {
 			return u.rows[u.selected].Address
 		}

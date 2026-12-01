@@ -22,7 +22,7 @@ import (
 )
 
 type application struct {
-	logView                                                                                                                               *CyberLog
+	logView                                                                                                                               *terminalLog
 	logRows                                                                                                                               []string
 	executionVisible                                                                                                                      bool
 	logVersion                                                                                                                            int64

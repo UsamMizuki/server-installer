@@ -1,44 +1,37 @@
 package ui
 
 import (
-	"image/color"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
+	"image/color"
+	"server-installer/ui/themes"
 )
 
-// A tonal container marks the current destination without competing with
-// the filled primary action buttons in the workspace.
 type navigationTheme struct{ selected bool }
 
 func (n *navigationTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
 	t := fyne.CurrentApp().Settings().Theme()
-	if cyberpunkActive() {
-		switch name {
-		case theme.ColorNameForeground:
-			if n.selected {
-				return cyberCyan
-			}
-			return cyberRed
-		case theme.ColorNamePrimary:
-			return cyberCyan
-		case colorPanelBorder:
-			if n.selected {
-				return cyberRed
-			}
+	switch name {
+	case theme.ColorNameButton:
+		role := themes.NavigationBackground
+		if n.selected {
+			role = themes.NavigationSelected
 		}
-	}
-	if name == theme.ColorNameButton {
-		if !n.selected {
-			return color.Transparent
+		return t.Color(role, variant)
+	case theme.ColorNameForeground:
+		role := themes.NavigationForeground
+		if n.selected {
+			role = themes.NavigationActiveForeground
 		}
-		if it, ok := t.(*installerTheme); ok {
-			if it.style == cyberpunkThemeID && n.selected {
-				return rgb(0x4D2831)
-			}
-			return it.palette().surfaceContainer
+		return t.Color(role, variant)
+	case theme.ColorNamePrimary:
+		return t.Color(themes.NavigationPrimary, variant)
+	case colorPanelBorder:
+		role := themes.NavigationBorder
+		if n.selected {
+			role = themes.NavigationActiveBorder
 		}
-		return sakuraLight.surfaceContainer
+		return t.Color(role, variant)
 	}
 	return t.Color(name, variant)
 }
@@ -50,10 +43,7 @@ func (n *navigationTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
 }
 func (n *navigationTheme) Size(name fyne.ThemeSizeName) float32 {
 	if name == theme.SizeNameButtonRadius {
-		if cyberpunkActive() {
-			return 0
-		}
-		return 12
+		return fyne.CurrentApp().Settings().Theme().Size(themes.NavigationRadius)
 	}
 	if name == theme.SizeNameInnerPadding {
 		return 10

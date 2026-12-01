@@ -9,34 +9,45 @@ import (
 
 func (u *application) settingsPage() fyne.CanvasObject {
 	manager := themeManager{app: u.app}
-	choice := widget.NewSelect([]string{"默认主题", "Cyberpunk 2077"}, nil)
-	choice.SetSelected("默认主题")
-	if u.app.Preferences().String(themePreference) == string(cyberpunkThemeID) {
-		choice.SetSelected("Cyberpunk 2077")
+	definitions := themeCatalog.List()
+	names := make([]string, len(definitions))
+	byName := make(map[string]themeID, len(definitions))
+	for i, definition := range definitions {
+		names[i] = definition.Name
+		byName[definition.Name] = definition.ID
 	}
+	choice := widget.NewSelect(names, nil)
+	selectedName := func() string {
+		if current := currentInstallerTheme(); current != nil {
+			return current.prepared.Definition.Name
+		}
+		return ""
+	}
+	choice.SetSelected(selectedName())
 	dark := widget.NewCheck("暗色模式", nil)
 	dark.SetChecked(u.app.Preferences().Bool(darkModePreference))
-	dark.OnChanged = func(enabled bool) {
-		u.app.Preferences().SetBool(darkModePreference, enabled)
-		applyAppearance(u.app)
-	}
-	choice.OnChanged = func(value string) {
-		id := defaultThemeID
-		if value == "Cyberpunk 2077" {
-			id = cyberpunkThemeID
-		}
-		if err := manager.Select(id); err != nil {
-			u.err(err)
-		}
-		if id == cyberpunkThemeID {
+	updateDarkControl := func() {
+		if current := currentInstallerTheme(); current != nil && current.prepared.Definition.DarkOnly {
 			dark.Disable()
 		} else {
 			dark.Enable()
 		}
 	}
-	if cyberpunkActive() {
-		dark.Disable()
+	dark.OnChanged = func(enabled bool) { u.app.Preferences().SetBool(darkModePreference, enabled); applyAppearance(u.app) }
+	updating := false
+	choice.OnChanged = func(value string) {
+		if updating {
+			return
+		}
+		if err := manager.Select(byName[value]); err != nil {
+			updating = true
+			choice.SetSelected(selectedName())
+			updating = false
+			u.err(err)
+		}
+		updateDarkControl()
 	}
+	updateDarkControl()
 	preview := surface(container.NewVBox(newThemeSampleTitle(),
 		widget.NewLabel("正文与辅助信息"), container.NewHBox(newActionButton("普通操作", func() {}), primaryPreviewButton()),
 		container.NewHBox(newStatusLabel("运行中"), newStatusLabel("成功"), newStatusLabel("失败"))))

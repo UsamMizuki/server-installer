@@ -13,7 +13,7 @@ type panelCard struct{ widget.Card }
 
 func (c *panelCard) CreateRenderer() fyne.WidgetRenderer {
 	r := &panelCardRenderer{WidgetRenderer: c.Card.CreateRenderer(), card: c}
-	r.frame = newCyberFrame(c.Theme)
+	r.frame = newThemeFrame(c.Theme)
 	r.Refresh()
 	return r
 }
@@ -21,7 +21,7 @@ func (c *panelCard) CreateRenderer() fyne.WidgetRenderer {
 type panelCardRenderer struct {
 	fyne.WidgetRenderer
 	card  *panelCard
-	frame *cyberFrame
+	frame *themeFrame
 }
 
 func (r *panelCardRenderer) Objects() []fyne.CanvasObject {
@@ -42,7 +42,7 @@ func (r *panelCardRenderer) Refresh() {
 	panel.StrokeWidth = 0
 	panel.FillColor = th.Color(colorPanelSurface, theme.VariantLight)
 	panel.Shadow = canvas.Shadow{Color: th.Color(colorPanelShadow, theme.VariantLight), BlurRadius: 12, Offset: fyne.NewPos(0, 3)}
-	if cyberpunkActive() {
+	if currentThemeStyle().PanelFrame {
 		panel.CornerRadius = 0
 		r.frame.Show()
 		r.frame.Refresh()

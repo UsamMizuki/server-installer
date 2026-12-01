@@ -1,5 +1,13 @@
 # Cyberpunk 2077 theme implementation
 
+## Current architecture
+
+The theme extension framework is documented in [THEME_FRAMEWORK.md](THEME_FRAMEWORK.md).
+The following report preserves the original Cyberpunk implementation and validation history;
+its old source filenames are historical. Current theme-specific definitions live in
+`ui/theme_definition_cyberpunk.go`, with shared rendering in `ui/theme_frame.go`
+and `ui/terminal_log.go`.
+
 ## Scope and preserved behavior
 
 Local branch: `feature/cyberpunk-2077`. The default UI baseline is commit

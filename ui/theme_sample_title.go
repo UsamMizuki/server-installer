@@ -5,6 +5,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"server-installer/ui/themes"
 )
 
 type themeSampleTitle struct{ widget.BaseWidget }
@@ -27,15 +28,13 @@ func (r *sampleTitleRenderer) MinSize() fyne.Size           { return fyne.NewSiz
 func (r *sampleTitleRenderer) Layout(s fyne.Size)           { r.title.Move(fyne.NewPos(8, 0)); r.title.Resize(s) }
 func (r *sampleTitleRenderer) Destroy()                     {}
 func (r *sampleTitleRenderer) Refresh() {
-	r.title.Text = "默认主题预览"
+	r.title.Text = ""
 	r.title.FontSource = theme.Font(fyne.TextStyle{Bold: true})
-	r.title.TextSize = 18
-	r.title.Color = theme.Color(theme.ColorNameForeground)
-	if cyberpunkActive() {
-		r.title.Text = "Cyberpunk 2077"
-		r.title.FontSource = cyberTitleFont
-		r.title.TextSize = 24
-		r.title.Color = cyberpunkPalette.primary
+	if t := currentInstallerTheme(); t != nil {
+		r.title.Text = t.prepared.Definition.PreviewText
+		r.title.FontSource = t.titleFont()
 	}
+	r.title.TextSize = currentThemeStyle().TitleSize
+	r.title.Color = theme.Color(themes.PreviewTitle)
 	r.title.Refresh()
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"server-installer/ui/themes"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -22,8 +23,8 @@ func newActionButtonWithIcon(text string, icon fyne.Resource, tapped func()) *ac
 	return b
 }
 func (b *actionButton) CreateRenderer() fyne.WidgetRenderer {
-	cut := canvas.NewImageFromResource(theme.NewColoredResource(cyberResource("cut-bottom.svg"), colorPanelSurface))
-	line := canvas.NewLine(cyberRed)
+	cut := canvas.NewImageFromResource(nil)
+	line := canvas.NewLine(theme.Color(theme.ColorNameError))
 	r := &actionButtonRenderer{WidgetRenderer: b.Button.CreateRenderer(), button: b, cut: cut, line: line}
 	r.Refresh()
 	return r
@@ -48,15 +49,16 @@ func (r *actionButtonRenderer) Layout(s fyne.Size) {
 }
 func (r *actionButtonRenderer) Refresh() {
 	r.WidgetRenderer.Refresh()
-	if cyberpunkActive() {
+	if currentThemeStyle().ButtonOutline {
+		r.cut.Resource = theme.NewColoredResource(currentThemeTexture(themes.CornerBottom), colorPanelSurface)
 		th := r.button.Theme()
 		bg := r.WidgetRenderer.Objects()[0].(*canvas.Rectangle)
 		bg.StrokeWidth = 1
 		bg.StrokeColor = th.Color(colorPanelBorder, theme.VariantDark)
 		r.line.StrokeColor = th.Color(theme.ColorNamePrimary, theme.VariantDark)
 		if strings.HasPrefix(r.button.Text, "取消") || strings.HasPrefix(r.button.Text, "删除") {
-			bg.StrokeColor = cyberRed
-			r.line.StrokeColor = cyberRed
+			bg.StrokeColor = th.Color(theme.ColorNameError, theme.VariantDark)
+			r.line.StrokeColor = bg.StrokeColor
 		}
 		if r.button.Disabled() {
 			bg.StrokeColor = th.Color(colorPanelBorder, theme.VariantDark)
