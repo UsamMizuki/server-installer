@@ -285,7 +285,7 @@ func (s *testSettings) apply() {
 	}
 
 	s.app.propertyLock.Lock()
-	painter.ClearFontCache()
+	painter.ClearTextCache()
 	cache.ResetThemeCaches()
 	intapp.ApplySettings(s, s.app)
 	s.app.propertyLock.Unlock()

@@ -112,7 +112,7 @@ func (d *gLDriver) runGL() {
 	}
 
 	fyne.CurrentApp().Settings().AddListener(func(set fyne.Settings) {
-		painter.ClearFontCache()
+		painter.ClearTextCache()
 		cache.ResetThemeCaches()
 		app.ApplySettingsWithCallback(set, fyne.CurrentApp(), func(w fyne.Window) {
 			d.applyThemeToWindow(w)

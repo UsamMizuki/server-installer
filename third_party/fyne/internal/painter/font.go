@@ -1,7 +1,6 @@
 package painter
 
 import (
-	"bytes"
 	"image/color"
 	"image/draw"
 	"math"
@@ -187,11 +186,22 @@ func CachedFontFace(style fyne.TextStyle, source fyne.Resource, o fyne.CanvasObj
 
 // ClearFontCache is used to remove cached fonts in the case that we wish to re-load Font faces
 func ClearFontCache() {
+	ClearTextCache()
+	clearFontData()
+}
+
+// ClearTextCache discards layout and mutable faces after appearance changes,
+// while retaining shared immutable parsed font data.
+func ClearTextCache() {
 	fontCache.Clear()
 	fontCustomCache.Clear()
 
 	runBufferMut.Lock()
 	clear(shapeCache)
+	clear(runBuffer)
+	runBuffer = runBuffer[:0]
+	// The shaper has a separate font LRU that otherwise retains retired faces.
+	shaper = &shaping.HarfbuzzShaper{}
 	runBufferMut.Unlock()
 }
 
@@ -220,16 +230,6 @@ func DrawStringOffset(dst draw.Image, s string, color color.Color, f shaping.Fon
 
 		r.DrawShapedRunAt(run, dst, int(x)-offset, yPix)
 	})
-}
-
-func loadMeasureFont(data fyne.Resource) *font.Face {
-	loaded, err := font.ParseTTF(bytes.NewReader(data.Content()))
-	if err != nil {
-		fyne.LogError("font load error", err)
-		return nil
-	}
-
-	return loaded
 }
 
 // MeasureString returns how far dot would advance by drawing s with f.

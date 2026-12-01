@@ -6,17 +6,24 @@ preserved. Upstream tests, test fixtures, command-line tools and demo artwork ar
 omitted. This is a nested Go module selected by the root `go.mod` replace rule;
 normal Go builds and both platform build scripts use it automatically.
 
-The only runtime source change is in `internal/painter/font.go`:
+The initial runtime source change is in `internal/painter/font.go`:
 cache themed font faces by `(TextStyle, font resource)` instead of
 `(TextStyle, theme scope ID)`. Fyne assigns a new scope ID when a ThemeOverride
 refreshes, even when its font is unchanged. With large CJK fonts this retained
 many copies of parsed font tables and glyph data. Colour and size overrides now
 share the parsed faces, while different font resources and styles stay distinct.
-Existing theme-change cache invalidation is preserved.
+Theme changes now use `ClearTextCache` in the GLFW/mobile and test drivers.
+It invalidates layout and mutable faces while retaining the shared immutable
+font data in `internal/painter/font_data.go`. It also resets Harfbuzz's separate
+font LRU, which otherwise retains old parsed models after cache invalidation.
+`ClearFontCache` remains the explicit full reset for initialization and tests.
+This restores the previously verified theme-switch memory fix without changing
+the application's original settings page, theme definitions or font loading.
 
 `docs/patches/fyne-font-cache.patch` in the application repository contains the
-runtime diff against the upstream module. The new regression tests are in
-`internal/painter/font_cache_resource_test.go`.
+initial scope-cache diff against the upstream module. Additional regression
+tests for appearance invalidation and concurrent parsing are in
+`internal/painter/font_data_test.go`.
 
 Run from the application root:
 
@@ -39,3 +46,9 @@ process working-set measurements.
 
 When upgrading Fyne, first check whether upstream fixes this cache identity,
 then re-run the regression and memory tests before removing this local copy.
+
+`TestThemeSwitchMemoryProfile` in the application's UI tests exercises the
+original settings dropdown for 40 switches. Set `MIZUKI_MEMORY_PROFILE=1` and
+run this test alone in a fresh process. It checks that the post-GC heap stays
+within 32 MiB of the warm font set. This supplements the idle-page profile and
+does not assert a native process working-set size.

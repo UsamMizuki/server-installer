@@ -184,7 +184,7 @@ func (d *driver) Run() {
 		d.queuedFuncs = async.NewUnboundedChan[func()]()
 
 		fyne.CurrentApp().Settings().AddListener(func(s fyne.Settings) {
-			painter.ClearFontCache()
+			painter.ClearTextCache()
 			cache.ResetThemeCaches()
 			intapp.ApplySettingsWithCallback(s, fyne.CurrentApp(), func(w fyne.Window) {
 				c, ok := w.Canvas().(*canvas)
