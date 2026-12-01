@@ -16,10 +16,14 @@ if [[ -z "${DISPLAY:-}" ]] && command -v xvfb-run >/dev/null; then
 else
   go test -timeout 10m ./...
 fi
+go test -timeout 2m fyne.io/fyne/v2/internal/painter -run TestFontCache -count=1
 go build -ldflags '-s -w' -o dist/ServerInstaller .
 cp README.md assets/example.sh dist/
 mkdir -p dist/licenses
 cp assets/material-symbols/LICENSE dist/licenses/Material-Symbols-LICENSE.txt
+cp third_party/fyne/LICENSE dist/licenses/Fyne-LICENSE.txt
+mkdir -p dist/licenses/fyne-fonts
+cp third_party/fyne/theme/font/LICENSE*.txt dist/licenses/fyne-fonts/
 mkdir -p dist/fonts
 cp assets/fonts/README.txt dist/fonts/
 for font in assets/fonts/*.ttc assets/fonts/*.ttf; do

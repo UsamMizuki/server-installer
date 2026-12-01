@@ -15,6 +15,8 @@ windres -i assets/icon.rc -o icon_windows_amd64.syso
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 go test -timeout 10m ./...
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+go test -timeout 2m fyne.io/fyne/v2/internal/painter -run TestFontCache -count=1
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 go build -ldflags '-H=windowsgui -s -w' -o $OutputPath .
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Copy-Item -LiteralPath README.md -Destination dist\README.md
@@ -24,6 +26,9 @@ New-Item -ItemType Directory -Force dist\licenses | Out-Null
 Copy-Item -LiteralPath assets\material-symbols\LICENSE -Destination dist\licenses\Material-Symbols-LICENSE.txt
 Copy-Item -LiteralPath assets\themes\cyberpunk\JetBrainsMono-OFL.txt -Destination dist\licenses\JetBrainsMono-OFL.txt
 Copy-Item -LiteralPath assets\themes\cyberpunk\Rajdhani-OFL.txt -Destination dist\licenses\Rajdhani-OFL.txt
+Copy-Item -LiteralPath third_party\fyne\LICENSE -Destination dist\licenses\Fyne-LICENSE.txt
+New-Item -ItemType Directory -Force dist\licenses\fyne-fonts | Out-Null
+Get-ChildItem -LiteralPath third_party\fyne\theme\font -Filter 'LICENSE*.txt' | Copy-Item -Destination dist\licenses\fyne-fonts
 New-Item -ItemType Directory -Force dist\fonts | Out-Null
 if (Test-Path assets\fonts) { Copy-Item assets\fonts\* dist\fonts -Force }
 $artifactHash = (Get-FileHash -LiteralPath $OutputPath -Algorithm SHA256).Hash.ToLowerInvariant()

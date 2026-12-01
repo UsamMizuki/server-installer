@@ -1,0 +1,50 @@
+diff --git a/internal/painter/font.go b/internal/painter/font.go
+index a81dc53..61bb05e 100644
+--- a/internal/painter/font.go
++++ b/internal/painter/font.go
+@@ -135,18 +135,16 @@ func CachedFontFace(style fyne.TextStyle, source fyne.Resource, o fyne.CanvasObj
+ 		return val
+ 	}
+ 
+-	scope := ""
+-	if o != nil { // for overridden themes get the cache key right
+-		scope = cache.WidgetScopeID(o)
+-	}
+-
+-	val, ok := fontCache.Load(cacheID{style: style, scope: scope})
++	// Scopes that only override colours or sizes use the same font faces.
++	// Key by the actual font resource to avoid reparsing large CJK fonts
++	// on every ThemeOverride refresh (which creates a new scope ID).
++	th := theme.CurrentForWidget(o)
++	font1 := th.Font(style)
++	id := cacheID{style: style, source: font1}
++	val, ok := fontCache.Load(id)
+ 	if !ok {
+ 		var faces *dynamicFontMap
+ 
+-		th := theme.CurrentForWidget(o)
+-		font1 := th.Font(style)
+-
+ 		// Skip any nil fallback fonts — they can be nil when built with
+ 		// -tags no_emoji, and the lookupFaces loop expects non-nil entries.
+ 		var fallbacks []fyne.Resource
+@@ -181,7 +179,7 @@ func CachedFontFace(style fyne.TextStyle, source fyne.Resource, o fyne.CanvasObj
+ 		}
+ 
+ 		val = &FontCacheItem{Fonts: faces}
+-		fontCache.Store(cacheID{style: style, scope: scope}, val)
++		fontCache.Store(id, val)
+ 	}
+ 
+ 	return val
+@@ -568,8 +566,8 @@ type FontCacheItem struct {
+ }
+ 
+ type cacheID struct {
+-	style fyne.TextStyle
+-	scope string
++	style  fyne.TextStyle
++	source fyne.Resource
+ }
+ 
+ var (
