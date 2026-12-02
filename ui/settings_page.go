@@ -3,6 +3,7 @@ package ui
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
@@ -16,7 +17,7 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		names[i] = definition.Name
 		byName[definition.Name] = definition.ID
 	}
-	choice := widget.NewSelect(names, nil)
+	choice := newOutlinedSelect(names, nil)
 	selectedName := func() string {
 		if current := currentInstallerTheme(); current != nil {
 			return current.prepared.Definition.Name
@@ -26,14 +27,45 @@ func (u *application) settingsPage() fyne.CanvasObject {
 	choice.SetSelected(selectedName())
 	dark := widget.NewCheck("暗色模式", nil)
 	dark.SetChecked(u.app.Preferences().Bool(darkModePreference))
+	themeName := widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	themeDescription := widget.NewLabel("")
+	themeDescription.Wrapping = fyne.TextWrapWord
+	modeInfo := widget.NewLabel("")
+	modeInfo.Wrapping = fyne.TextWrapWord
+	modeHint := widget.NewLabel("")
+	modeHint.Wrapping = fyne.TextWrapWord
+	modeHint.Importance = widget.LowImportance
 	updateDarkControl := func() {
-		if current := currentInstallerTheme(); current != nil && current.prepared.Definition.DarkOnly {
+		current := currentInstallerTheme()
+		if current == nil {
+			return
+		}
+		definition := current.prepared.Definition
+		themeName.SetText(definition.Name)
+		description := definition.Description
+		if description == "" {
+			description = "使用下方预览查看当前主题的文字、按钮与状态样式。"
+		}
+		themeDescription.SetText(description)
+		if definition.DarkOnly {
 			dark.Disable()
+			modeInfo.SetText("显示模式 · 固定暗色")
+			modeHint.SetText("当前主题使用固定暗色；切回其他主题后恢复你的明暗偏好。")
 		} else {
 			dark.Enable()
+			mode := "明亮"
+			if u.app.Preferences().Bool(darkModePreference) {
+				mode = "暗色"
+			}
+			modeInfo.SetText("显示模式 · " + mode + " · 支持明暗切换")
+			modeHint.SetText("选择适合当前环境的明暗模式。")
 		}
 	}
-	dark.OnChanged = func(enabled bool) { u.app.Preferences().SetBool(darkModePreference, enabled); applyAppearance(u.app) }
+	dark.OnChanged = func(enabled bool) {
+		u.app.Preferences().SetBool(darkModePreference, enabled)
+		applyAppearance(u.app)
+		updateDarkControl()
+	}
 	updating := false
 	choice.OnChanged = func(value string) {
 		if updating {
@@ -48,9 +80,9 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		updateDarkControl()
 	}
 	updateDarkControl()
-	preview := surface(container.NewVBox(newThemeSampleTitle(),
+	preview := container.NewVBox(newThemeSampleTitle(),
 		widget.NewLabel("正文与辅助信息"), container.NewHBox(newActionButton("普通操作", func() {}), primaryPreviewButton()),
-		container.NewHBox(newStatusLabel("运行中"), newStatusLabel("成功"), newStatusLabel("失败"))))
+		container.NewHBox(newStatusLabel("运行中"), newStatusLabel("成功"), newStatusLabel("失败")))
 	wrapped := func(text string) *widget.Label {
 		label := widget.NewLabel(text)
 		label.Wrapping = fyne.TextWrapBreak
@@ -62,9 +94,51 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		section("本地数据", "模板密码与私钥口令随模板保存在本地。", wrapped("历史与程序日志目录："+u.data)),
 	)
 	general := newVScroll(container.NewVBox(heading("常规设置", "管理任务限制、主机信任和本地数据。"), cards))
-	appearance := newVScroll(container.NewVBox(heading("外观设置", "即时切换并保存；不会中断正在执行的任务。"), container.New(&settingsGrid{}, section("主题与显示", "选择主题、明暗模式并预览显示效果。", container.NewVBox(widget.NewForm(widget.NewFormItem("界面主题", choice)), dark, preview)))))
+	choiceField := container.New(layout.NewCustomPaddedLayout(0, 0, 8, 0), choice)
+	controls := container.NewVBox(
+		newRoleLabel("显示设置", theme.ColorNamePrimary),
+		widget.NewLabel("界面主题"), choiceField, dark, modeHint,
+	)
+	information := container.NewVBox(
+		newRoleLabel("当前主题", theme.ColorNamePrimary),
+		themeName, themeDescription, modeInfo, widget.NewSeparator(), preview,
+	)
+	appearance := newVScroll(container.NewVBox(
+		heading("外观设置", "即时切换并保存；不会中断正在执行的任务。"),
+		container.New(&appearanceColumns{}, controls, information),
+	))
 	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("外观设置", appearance), container.NewTabItem("Check 命令", themedRegion(u.checkSettings(), regionScanner)))
 	return u.settingsTabs
+}
+
+// Keep display controls compact and give theme information the remaining space.
+// Stack the columns on narrow windows without increasing the window minimum.
+type appearanceColumns struct{ stacked bool }
+
+func (l *appearanceColumns) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	height := max(objects[0].MinSize().Height, objects[1].MinSize().Height)
+	if l.stacked {
+		height = objects[0].MinSize().Height + objects[1].MinSize().Height + 32
+	}
+	return fyne.NewSize(280, height)
+}
+
+func (l *appearanceColumns) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	l.stacked = size.Width < 620
+	if l.stacked {
+		y := float32(0)
+		for _, object := range objects {
+			object.Resize(fyne.NewSize(size.Width, object.MinSize().Height))
+			object.Move(fyne.NewPos(0, y))
+			y += object.MinSize().Height + 32
+		}
+		return
+	}
+	const leftWidth, gap = float32(248), float32(64)
+	objects[0].Move(fyne.NewPos(0, 0))
+	objects[0].Resize(fyne.NewSize(leftWidth, objects[0].MinSize().Height))
+	objects[1].Move(fyne.NewPos(leftWidth+gap, 0))
+	objects[1].Resize(fyne.NewSize(size.Width-leftWidth-gap, objects[1].MinSize().Height))
 }
 
 func primaryPreviewButton() *actionButton {

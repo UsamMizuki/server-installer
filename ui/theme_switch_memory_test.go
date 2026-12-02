@@ -9,7 +9,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
-	"fyne.io/fyne/v2/widget"
 	"server-installer/internal/connection"
 )
 
@@ -30,9 +29,8 @@ func TestThemeSwitchMemoryProfile(t *testing.T) {
 	w.SetContent(u.settingsPage())
 	w.Resize(fyne.NewSize(900, 640))
 	general := u.settingsTabs.Items[1].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
-	appearance := general.Objects[1].(*fyne.Container).Objects[0].(*panelCard).Content.(*fyne.Container)
-	controls := appearance.Objects[0].(*fyne.Container).Objects[2].(*fyne.Container)
-	choice := controls.Objects[0].(*widget.Form).Items[0].Widget.(*widget.Select)
+	controls := general.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
+	choice := controls.Objects[2].(*fyne.Container).Objects[0].(*outlinedSelect)
 	var warmHeap uint64
 	for i := 0; i <= 40; i++ {
 		name := "默认主题"

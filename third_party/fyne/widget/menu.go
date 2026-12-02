@@ -5,8 +5,8 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/internal"
 	"fyne.io/fyne/v2/internal/widget"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
+	"math"
 )
 
 var (
@@ -335,12 +335,74 @@ func newMenuBox(items []fyne.CanvasObject) *menuBox {
 }
 
 func (b *menuBox) CreateRenderer() fyne.WidgetRenderer {
-	cont := &fyne.Container{Layout: layout.NewVBoxLayout(), Objects: b.items}
+	cont := &fyne.Container{Layout: menuRowsLayout{owner: b}, Objects: b.items}
 	return &menuBoxRenderer{
 		BaseRenderer: widget.NewBaseRenderer([]fyne.CanvasObject{cont}),
 		b:            b,
 		cont:         cont,
 	}
+}
+
+// Share one row height across labels rendered by different fallback fonts.
+// Separators retain their own height and invisible items consume no space.
+type menuRowsLayout struct{ owner *menuBox }
+
+func (l menuRowsLayout) snap(value float32) float32 {
+	scale := float32(1)
+	if c := fyne.CurrentApp().Driver().CanvasForObject(l.owner); c != nil && c.Scale() > 0 {
+		scale = c.Scale()
+	}
+	return float32(math.Ceil(float64(value*scale))) / scale
+}
+
+func (l menuRowsLayout) rowHeight(objects []fyne.CanvasObject) float32 {
+	height := float32(44)
+	for _, object := range objects {
+		if _, ok := object.(*menuItem); ok && object.Visible() {
+			height = fyne.Max(height, object.MinSize().Height)
+		}
+	}
+	return l.snap(height)
+}
+
+func (l menuRowsLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	rowHeight := l.rowHeight(objects)
+	y := float32(0)
+	for _, object := range objects {
+		if !object.Visible() {
+			continue
+		}
+		height := l.snap(object.MinSize().Height)
+		if _, ok := object.(*menuItem); ok {
+			height = rowHeight
+		}
+		object.Move(fyne.NewPos(0, y))
+		object.Resize(fyne.NewSize(size.Width, height))
+		y += height + l.snap(theme.Padding())
+	}
+}
+
+func (l menuRowsLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	rowHeight := l.rowHeight(objects)
+	size := fyne.NewSize(0, 0)
+	count := 0
+	for _, object := range objects {
+		if !object.Visible() {
+			continue
+		}
+		minimum := object.MinSize()
+		minimum.Height = l.snap(minimum.Height)
+		size.Width = fyne.Max(size.Width, minimum.Width)
+		if _, ok := object.(*menuItem); ok {
+			minimum.Height = rowHeight
+		}
+		size.Height += minimum.Height
+		count++
+	}
+	if count > 1 {
+		size.Height += float32(count-1) * l.snap(theme.Padding())
+	}
+	return size
 }
 
 type menuBoxRenderer struct {

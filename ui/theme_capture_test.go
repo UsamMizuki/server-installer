@@ -178,6 +178,27 @@ func TestThemeCapture(t *testing.T) {
 	capture("13-history-dialog")
 	closeTop()
 	u.navigate(6)
+	u.settingsTabs.SelectIndex(1)
+	capture("20-appearance")
+	w.Resize(fyne.NewSize(960, 640))
+	appearance := u.settingsTabs.Items[1].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
+	controls := appearance.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
+	choice := controls.Objects[2].(*fyne.Container).Objects[0].(*outlinedSelect)
+	capture("22-theme-select-closed")
+	test.Tap(choice)
+	capture("23-theme-select-open")
+	if menu, ok := w.Canvas().Focused().(*widget.PopUpMenu); ok {
+		t.Logf("theme select field: absolute=%v size=%v; popup: position=%v size=%v; column=%v",
+			a.Driver().AbsolutePositionForObject(choice), choice.Size(), menu.Position(), menu.Size(), controls.Position())
+		menu.ActivateNext()
+		capture("24-theme-select-chinese-highlight")
+		menu.ActivateNext()
+		capture("25-theme-select-english-highlight")
+	}
+	closeTop()
+	w.Resize(fyne.NewSize(680, 640))
+	capture("21-appearance-narrow")
+	w.Resize(fyne.NewSize(1180, 780))
 	u.settingsTabs.SelectIndex(2)
 	capture("14-check-settings")
 }

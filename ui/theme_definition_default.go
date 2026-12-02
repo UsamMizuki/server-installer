@@ -23,7 +23,8 @@ func init() {
 		icons[role] = themes.File(assets.MaterialSymbols, "material-symbols/"+file+".svg", "material-"+file+".svg")
 	}
 	mustRegisterTheme(themes.Definition{ID: defaultThemeID, Name: "默认主题", PreviewText: "默认主题预览", Style: themes.Style{TitleSize: 18}, Icons: icons,
-		Light: themes.Variant{Colors: paletteColors(&sakuraLight), Sizes: defaultThemeSizes()}, Dark: themes.Variant{Colors: paletteColors(&sakuraDark), Sizes: defaultThemeSizes()},
+		Description: "柔和配色与圆角控件，搭配清晰的中文排版，适合日常使用。",
+		Light:       themes.Variant{Colors: paletteColors(&sakuraLight), Sizes: defaultThemeSizes()}, Dark: themes.Variant{Colors: paletteColors(&sakuraDark), Sizes: defaultThemeSizes()},
 	})
 }
 
@@ -46,6 +47,7 @@ func defaultThemeSizes() map[fyne.ThemeSizeName]float32 {
 	return map[fyne.ThemeSizeName]float32{
 		theme.SizeNameScrollBar: 8, theme.SizeNameScrollBarSmall: 4, theme.SizeNameScrollBarRadius: 4, theme.SizeNameButtonRadius: 10, theme.SizeNameCardRadius: 12,
 		theme.SizeNameDialogRadius: 24, theme.SizeNamePadding: 10, theme.SizeNameInnerPadding: 8, theme.SizeNameInputRadius: 12, theme.SizeNameInputBorder: 1,
+		theme.SizeNameMenuRadius: 12, theme.SizeNamePopupRadius: 12,
 		theme.SizeNameSelectionRadius: 20, theme.SizeNameText: 15, themes.NavigationRadius: 12,
 	}
 }

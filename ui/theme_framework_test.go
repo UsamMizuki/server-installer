@@ -58,16 +58,15 @@ func TestThirdThemeIsDiscoveredWithoutManagerOrPageChanges(t *testing.T) {
 	w.SetContent(u.settingsPage())
 	w.Resize(fyne.NewSize(900, 640))
 	general := u.settingsTabs.Items[1].Content.(*container.Scroll).Content.(*fyne.Container).Objects[0].(*fyne.Container)
-	appearance := general.Objects[1].(*fyne.Container).Objects[0].(*panelCard).Content.(*fyne.Container)
-	controls := appearance.Objects[0].(*fyne.Container).Objects[2].(*fyne.Container)
-	choice := controls.Objects[0].(*widget.Form).Items[0].Widget.(*widget.Select)
+	controls := general.Objects[1].(*fyne.Container).Objects[0].(*fyne.Container)
+	choice := controls.Objects[2].(*fyne.Container).Objects[0].(*outlinedSelect)
 	if len(choice.Options) != 3 {
 		t.Fatal("registered third theme was not discovered")
 	}
 	icon := theme.HomeIcon()
 	before := append([]byte(nil), icon.Content()...)
 	choice.SetSelected("Ocean test")
-	if currentInstallerTheme().prepared.Definition.ID != "ocean" || a.Settings().Theme().Color(theme.ColorNamePrimary, theme.VariantDark) != accent || !controls.Objects[1].(*widget.Check).Disabled() {
+	if currentInstallerTheme().prepared.Definition.ID != "ocean" || a.Settings().Theme().Color(theme.ColorNamePrimary, theme.VariantDark) != accent || !controls.Objects[3].(*widget.Check).Disabled() {
 		t.Fatal("new theme was not applied through existing settings")
 	}
 	if bytes.Equal(before, icon.Content()) {

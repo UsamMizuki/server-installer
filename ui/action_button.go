@@ -1,7 +1,9 @@
 package ui
 
 import (
-	"server-installer/ui/themes"
+	"crypto/sha256"
+	"fmt"
+	"image/color"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -32,25 +34,42 @@ func (b *actionButton) CreateRenderer() fyne.WidgetRenderer {
 
 type actionButtonRenderer struct {
 	fyne.WidgetRenderer
-	button *actionButton
-	cut    *canvas.Image
-	line   *canvas.Line
+	button   *actionButton
+	cut      *canvas.Image
+	line     *canvas.Line
+	shapeSVG string
 }
 
 func (r *actionButtonRenderer) Objects() []fyne.CanvasObject {
-	return append(append([]fyne.CanvasObject{}, r.WidgetRenderer.Objects()...), r.cut, r.line)
+	base := append([]fyne.CanvasObject{}, r.WidgetRenderer.Objects()...)
+	if !r.cut.Hidden {
+		base[0] = r.cut
+	}
+	return append(base, r.line)
 }
 func (r *actionButtonRenderer) Layout(s fyne.Size) {
 	r.WidgetRenderer.Layout(s)
-	r.cut.Move(fyne.NewPos(s.Width-7, s.Height-7))
-	r.cut.Resize(fyne.NewSize(7, 7))
-	r.line.Position1 = fyne.NewPos(s.Width-7, s.Height)
-	r.line.Position2 = fyne.NewPos(s.Width, s.Height-7)
+	r.cut.Resize(s)
+	r.line.Position1 = fyne.NewPos(s.Width-7, s.Height-0.5)
+	r.line.Position2 = fyne.NewPos(s.Width-0.5, s.Height-7)
+	if !r.cut.Hidden && s.Width > 7 && s.Height > 7 {
+		bg := r.WidgetRenderer.Objects()[0].(*canvas.Rectangle)
+		fill := color.NRGBAModel.Convert(bg.FillColor).(color.NRGBA)
+		stroke := color.NRGBAModel.Convert(bg.StrokeColor).(color.NRGBA)
+		// Draw the retained shape, leaving the cut transparent over any surface.
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g"><path d="M.5 .5H%gV%gL%g %gH.5Z" fill="#%02x%02x%02x" fill-opacity="%g" stroke="#%02x%02x%02x" stroke-opacity="%g" stroke-width="1"/></svg>`, s.Width, s.Height, s.Width, s.Height, s.Width-0.5, s.Height-7, s.Width-7, s.Height-0.5, fill.R, fill.G, fill.B, float32(fill.A)/255, stroke.R, stroke.G, stroke.B, float32(stroke.A)/255)
+		if svg != r.shapeSVG {
+			r.shapeSVG = svg
+			data := []byte(svg)
+			// Fyne caches SVG pixels by resource name, dimensions and theme.
+			r.cut.Resource = fyne.NewStaticResource(fmt.Sprintf("button-outline-%x.svg", sha256.Sum256(data)), data)
+			r.cut.Refresh()
+		}
+	}
 }
 func (r *actionButtonRenderer) Refresh() {
 	r.WidgetRenderer.Refresh()
 	if currentThemeStyle().ButtonOutline {
-		r.cut.Resource = theme.NewColoredResource(currentThemeTexture(themes.CornerBottom), colorPanelSurface)
 		th := r.button.Theme()
 		bg := r.WidgetRenderer.Objects()[0].(*canvas.Rectangle)
 		bg.StrokeWidth = 1

@@ -1,5 +1,12 @@
 # Local Fyne font-cache fix
 
+The local menu layout also uses a shared row height (at least 44 logical pixels)
+for all visible menu items, snapping row heights and gaps to the canvas pixel grid,
+while preserving separator heights. Menu labels and shortcut text are vertically
+centred. This prevents Chinese and Latin fallback-font metrics from producing
+different hover/highlight heights in one dropdown. Regression coverage lives in
+the application's `ui/select_field_test.go`.
+
 Source: `fyne.io/fyne/v2 v2.8.2`, copied from the Go module cache.
 The upstream `LICENSE`, font licenses, runtime sources and embedded assets are
 preserved. Upstream tests, test fixtures, command-line tools and demo artwork are

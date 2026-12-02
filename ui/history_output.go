@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -22,9 +23,12 @@ func (u *application) showHistoryOutput() {
 		return
 	}
 	viewer := newTerminalView()
-	detail := widget.NewLabel("")
-	detail.Wrapping = fyne.TextWrapWord
 	pageInfo := widget.NewLabel("")
+	pageInfo.Alignment = fyne.TextAlignCenter
+	byteInfo := widget.NewLabel("")
+	byteInfo.Alignment = fyne.TextAlignTrailing
+	pageInfo.Truncation = fyne.TextTruncateEllipsis
+	byteInfo.Truncation = fyne.TextTruncateEllipsis
 	offset, total := 0, 0
 	const pageSize = 32 * 1024
 	names := make([]string, len(results))
@@ -41,19 +45,14 @@ func (u *application) showHistoryOutput() {
 		}
 		total = size
 		viewer.SetText(text)
-		pageInfo.SetText(fmt.Sprintf("%d–%d / %d 字节", min(offset+1, total), min(offset+pageSize, total), total))
+		pageInfo.SetText(fmt.Sprintf("第 %d / %d 页", offset/pageSize+1, max(1, (total+pageSize-1)/pageSize)))
+		byteInfo.SetText(fmt.Sprintf("%d–%d / %d 字节", min(offset+1, total), min(offset+pageSize, total), total))
 		setButtonEnabled(previous, offset > 0)
 		setButtonEnabled(next, offset+pageSize < total)
 	}
 	choice.OnChanged = func(address string) {
 		viewer.source = address
 		offset = 0
-		for _, r := range results {
-			if r.Address == address {
-				detail.SetText(fmt.Sprintf("%s · 退出码 %d · %.2f 秒\n%s", r.State, r.ExitCode, r.End.Sub(r.Start).Seconds(), r.Error))
-				break
-			}
-		}
 		load()
 	}
 	previous.OnTapped = func() { offset = max(0, offset-pageSize); load() }
@@ -77,7 +76,25 @@ func (u *application) showHistoryOutput() {
 			})
 		}()
 	})
-	d := dialog.NewCustom("执行记录 · 分页查看完整脚本输出", "关闭", themedRegion(container.NewBorder(container.NewVBox(choice, detail), container.NewHBox(previous, next, pageInfo, copy), nil, nil, viewer.log), regionJournal), u.win)
+	// Reserve stable slots so changing digit counts never move the toolbar.
+	pageSlot := container.New(layout.NewGridWrapLayout(fyne.NewSize(112, pageInfo.MinSize().Height)), pageInfo)
+	byteSlot := container.New(layout.NewGridWrapLayout(fyne.NewSize(320, byteInfo.MinSize().Height)), byteInfo)
+	// Select's native minimum follows its placeholder rather than the addresses.
+	// Fit the longest full address, including port, with room for the arrow.
+	choiceWidth := float32(220)
+	for _, address := range names {
+		width := fyne.MeasureText(address, choice.Theme().Size(theme.SizeNameText), fyne.TextStyle{}).Width
+		choiceWidth = max(choiceWidth, width+64)
+	}
+	choiceSlot := container.New(layout.NewGridWrapLayout(fyne.NewSize(choiceWidth, max(36, choice.MinSize().Height))), choice)
+	header := container.NewCenter(container.NewHBox(widget.NewLabel("目标服务器"), choiceSlot))
+	pagination := container.NewHBox(previous, pageSlot, next)
+	actions := container.NewHBox(byteSlot, copy)
+	footer := container.NewBorder(nil, nil, pagination, actions)
+	var d *widget.PopUp
+	close := container.NewCenter(newActionButton("关闭", func() { d.Hide() }))
+	content := container.NewBorder(header, container.NewVBox(footer, close), nil, nil, viewer.log)
+	d = widget.NewModalPopUp(themedRegion(inset(content, 12), regionJournal), u.win.Canvas())
 	d.Resize(fyne.NewSize(820, 560))
 	d.Show()
 }

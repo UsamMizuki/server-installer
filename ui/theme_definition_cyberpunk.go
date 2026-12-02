@@ -48,7 +48,7 @@ func init() {
 	colors[themes.NavigationActiveBorder] = cyberRed
 	colors[themes.PreviewTitle] = cyberpunkPalette.primary
 	sizes := map[fyne.ThemeSizeName]float32{themes.NavigationRadius: 0}
-	for _, name := range []fyne.ThemeSizeName{theme.SizeNameButtonRadius, theme.SizeNameCardRadius, theme.SizeNameDialogRadius, theme.SizeNameInputRadius, theme.SizeNameSelectionRadius, theme.SizeNameScrollBarRadius} {
+	for _, name := range []fyne.ThemeSizeName{theme.SizeNameButtonRadius, theme.SizeNameCardRadius, theme.SizeNameDialogRadius, theme.SizeNameInputRadius, theme.SizeNameSelectionRadius, theme.SizeNameScrollBarRadius, theme.SizeNameMenuRadius, theme.SizeNamePopupRadius} {
 		sizes[name] = 0
 	}
 	regions := make(map[themes.Region]map[fyne.ThemeColorName]color.Color)
@@ -74,8 +74,9 @@ func init() {
 	}
 	v := themes.Variant{Colors: colors, Sizes: sizes, Regions: regions}
 	mustRegisterTheme(themes.Definition{ID: cyberpunkThemeID, Name: "Cyberpunk 2077", PreviewText: "Cyberpunk 2077", DarkOnly: true, Light: v, Dark: v,
-		Style: themes.Style{PanelFrame: true, ButtonOutline: true, LogHeader: true, ColorizeStatus: true, ColorizeLogs: true, CompactProgress: true, TitleSize: 24},
-		Icons: icons, Fonts: map[themes.FontRole]themes.Source{themes.Monospace: source("JetBrainsMono-Regular.ttf"), themes.Title: source("Rajdhani-SemiBold.ttf")},
+		Description: "深色背景搭配霓虹强调色、切角轮廓与终端风格，呈现赛博朋克视觉。",
+		Style:       themes.Style{PanelFrame: true, ButtonOutline: true, LogHeader: true, ColorizeStatus: true, ColorizeLogs: true, CompactProgress: true, TitleSize: 24},
+		Icons:       icons, Fonts: map[themes.FontRole]themes.Source{themes.Monospace: source("JetBrainsMono-Regular.ttf"), themes.Title: source("Rajdhani-SemiBold.ttf")},
 		Textures: map[themes.TextureRole]themes.Source{themes.CornerTop: source("cut-top.svg"), themes.CornerBottom: source("cut-bottom.svg")},
 	})
 }

@@ -234,7 +234,7 @@ func (r *menuItemRenderer) Layout(size fyne.Size) {
 		text := r.shortcutTexts[i]
 		text.Resize(text.MinSize())
 		rightOffset -= text.MinSize().Width
-		text.Move(fyne.NewPos(rightOffset, innerPad+(textHeight-text.Size().Height)))
+		text.Move(fyne.NewPos(rightOffset, (size.Height-text.Size().Height)/2))
 
 		if i == 0 {
 			rightOffset -= innerPad
@@ -252,7 +252,7 @@ func (r *menuItemRenderer) Layout(size fyne.Size) {
 	}
 
 	r.text.Resize(fyne.NewSize(rightOffset-leftOffset, textHeight))
-	r.text.Move(fyne.NewPos(leftOffset, innerPad))
+	r.text.Move(fyne.NewPos(leftOffset, (size.Height-textHeight)/2))
 
 	r.background.Resize(size.Subtract(fyne.NewSquareSize(pad)))
 	r.background.Move(fyne.NewPos(pad/2, pad/2))

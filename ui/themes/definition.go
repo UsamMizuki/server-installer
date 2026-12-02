@@ -80,6 +80,7 @@ type Style struct {
 type Definition struct {
 	ID                ID
 	Name, PreviewText string
+	Description       string
 	DarkOnly          bool
 	Light, Dark       Variant
 	Style             Style
