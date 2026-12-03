@@ -49,6 +49,7 @@ type application struct {
 	templateMode                                                                                                                          bool
 	owner                                                                                                                                 *application
 	refreshHome                                                                                                                           func()
+	refreshStorageUsage                                                                                                                   func()
 	refreshInstallPlans                                                                                                                   func()
 	authTabs                                                                                                                              *container.AppTabs
 	taskSteps                                                                                                                             *widget.Select

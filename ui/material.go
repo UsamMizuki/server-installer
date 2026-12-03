@@ -43,7 +43,7 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	checkPage := u.checkPage()
 	plansPage, refreshPlans := u.installPlansPage()
 	const settingsIndex, plansIndex = 6, 7
-	titles := []string{"安装模板", "自定义安装", "创建模板", "执行进度", "Check", "执行记录", "设置", "安装计划与统计"}
+	titles := []string{"安装模板", "自定义安装", "创建模板", "执行进度", "Check", "执行记录", "设置", "安装计划"}
 	icons := []fyne.Resource{theme.HomeIcon(), theme.DocumentCreateIcon(), theme.ContentAddIcon(), theme.MediaPlayIcon(), theme.SearchIcon(), theme.HistoryIcon(), theme.SettingsIcon(), theme.ListIcon()}
 	pages := []fyne.CanvasObject{home, taskPage, create, executionPage, checkPage, historyPage, settingsPage, plansPage}
 	for i, role := range []visualRegion{regionMenu, regionConfig, regionTerminal, regionExecution, regionScanner, regionJournal, regionMenu, regionJournal} {
@@ -66,6 +66,9 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 		}
 		if index == 5 {
 			u.refreshHistoryFilter()
+		}
+		if index == settingsIndex && u.refreshStorageUsage != nil && u.settingsTabs.SelectedIndex() == 0 {
+			u.refreshStorageUsage()
 		}
 		u.refreshInstallPlans = nil
 		if index == plansIndex {

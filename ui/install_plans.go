@@ -10,6 +10,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -168,12 +169,15 @@ func (u *application) installPlanManagement() (fyne.CanvasObject, func()) {
 			})
 			remove.Importance = widget.DangerImportance
 			title := widget.NewLabelWithStyle(plan.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-			title.Wrapping = fyne.TextWrapWord
-			dates := widget.NewLabel(plan.StartDate + " 至 " + plan.EndDate)
-			dates.Importance = widget.LowImportance
-			cardHeader := container.NewBorder(nil, nil, nil, container.NewHBox(edit, remove), title)
+			title.Truncation = fyne.TextTruncateEllipsis
+			dates := widget.NewRichText(&widget.TextSegment{
+				Text:  plan.StartDate + " 至 " + plan.EndDate,
+				Style: widget.RichTextStyle{SizeName: theme.SizeNameCaptionText, ColorName: theme.ColorNameDisabled, Inline: true},
+			})
+			titleBlock := container.New(layout.NewCustomPaddedVBoxLayout(0), title, dates)
+			cardHeader := container.NewBorder(nil, nil, nil, container.NewCenter(container.NewHBox(edit, remove)), titleBlock)
 			period := planPeriod(plan, today)
-			card := surface(container.NewVBox(cardHeader, dates, widget.NewSeparator(), installPlanTargets(plan)))
+			card := surface(container.New(layout.NewCustomPaddedVBoxLayout(2), cardHeader, widget.NewSeparator(), installPlanTargets(plan)))
 			groups[period] = append(groups[period], card)
 		}
 		for period, title := range []string{"本期安装计划", "历史安装计划", "未开始的安装计划"} {
@@ -182,7 +186,7 @@ func (u *application) installPlanManagement() (fyne.CanvasObject, func()) {
 				continue
 			}
 			list.Add(widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
-			list.Add(container.New(&templateGrid{}, cards...))
+			list.Add(container.New(&templateGrid{compact: true}, cards...))
 		}
 		if len(list.Objects) == 0 {
 			message := "暂无安装计划"
@@ -222,10 +226,10 @@ func matchesInstallPlan(plan history.InstallPlan, query string) bool {
 }
 
 func installPlanTargets(plan history.InstallPlan) fyne.CanvasObject {
-	targets := container.NewGridWithColumns(min(2, max(1, len(plan.Targets))))
+	targets := container.New(layout.NewCustomPaddedVBoxLayout(0))
 	for _, target := range plan.Targets {
 		name := widget.NewLabel(installTargetName(target))
-		name.Wrapping = fyne.TextWrapWord
+		name.Truncation = fyne.TextTruncateEllipsis
 		count := widget.NewLabel(fmt.Sprintf("%d 台", target.Count))
 		targets.Add(container.NewBorder(nil, nil, nil, count, name))
 	}

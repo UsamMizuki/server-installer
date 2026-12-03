@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"image/color"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -14,6 +16,24 @@ import (
 	"server-installer/internal/task"
 	"server-installer/internal/templates"
 )
+
+func TestCompactPlanCardsUseShortestColumn(t *testing.T) {
+	grid := &templateGrid{compact: true}
+	var cards []fyne.CanvasObject
+	for _, height := range []float32{160, 80, 110, 55, 45} {
+		card := canvas.NewRectangle(color.Transparent)
+		card.SetMinSize(fyne.NewSize(100, height))
+		cards = append(cards, card)
+	}
+	grid.Layout(cards, fyne.NewSize(1600, 600))
+	stride := compactCardMaxWidth + templateCardGap
+	if cards[3].Position() != fyne.NewPos(stride, 96) || cards[4].Position() != fyne.NewPos(2*stride, 126) {
+		t.Fatalf("cards did not fill the shortest columns: %v, %v", cards[3].Position(), cards[4].Position())
+	}
+	if height := grid.MinSize(cards).Height; height != 171 {
+		t.Fatalf("grid height = %v", height)
+	}
+}
 
 func TestInstallPlanForm(t *testing.T) {
 	app := test.NewApp()
@@ -207,9 +227,18 @@ func TestInstallPlanForm(t *testing.T) {
 		t.Fatal("current plans page contains actions")
 	}
 	tabs.SelectIndex(1)
+	if !find(tabs.Selected().Content, func(obj fyne.CanvasObject) bool {
+		card, ok := obj.(*panelCard)
+		return ok && card.Size().Width <= compactCardMaxWidth && card.Size().Height == card.MinSize().Height
+	}) {
+		t.Fatal("history plan card should keep its compact width and natural height")
+	}
 	for _, label := range []string{"首批安装", "签名服务器", "部署服务器", "20 台", "5 台"} {
 		if !find(page, func(obj fyne.CanvasObject) bool {
 			item, ok := obj.(*widget.Label)
+			if ok && item.Text == label && (label == "签名服务器" || label == "部署服务器") && item.Truncation != fyne.TextTruncateEllipsis {
+				t.Errorf("template name %q should stay on a single line", label)
+			}
 			return ok && item.Text == label
 		}) {
 			t.Errorf("missing plan detail %q", label)

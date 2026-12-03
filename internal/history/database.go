@@ -7,7 +7,10 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Repository struct{ db *sql.DB }
+type Repository struct {
+	db   *sql.DB
+	path string
+}
 
 const schema = `
  CREATE TABLE IF NOT EXISTS install_templates (
@@ -58,6 +61,6 @@ func Open(path string) (*Repository, error) {
 		db.Close()
 		return nil, fmt.Errorf("升级数据库结构：%w", err)
 	}
-	return &Repository{db}, nil
+	return &Repository{db: db, path: path}, nil
 }
 func (r *Repository) Close() error { return r.db.Close() }

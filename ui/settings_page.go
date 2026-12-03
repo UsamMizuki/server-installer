@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
@@ -92,6 +94,7 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		section("执行限制", "对下一次任务生效，最大支持 128 并发。", widget.NewForm(widget.NewFormItem("最大并发数", u.maxConcurrent))),
 		section("主机信任", "首次连接记录密钥；密钥变更时拒绝连接。", wrapped("known_hosts："+u.hosts.Path)),
 		section("本地数据", "模板密码与私钥口令随模板保存在本地。", wrapped("历史与程序日志目录："+u.data)),
+		u.storageUsageCard(),
 	)
 	general := newVScroll(container.NewVBox(heading("常规设置", "管理任务限制、主机信任和本地数据。"), cards))
 	choiceField := container.New(layout.NewCustomPaddedLayout(0, 0, 8, 0), choice)
@@ -108,7 +111,48 @@ func (u *application) settingsPage() fyne.CanvasObject {
 		container.New(&appearanceColumns{}, controls, information),
 	))
 	u.settingsTabs = container.NewAppTabs(container.NewTabItem("常规设置", general), container.NewTabItem("外观设置", appearance), container.NewTabItem("Check 命令", themedRegion(u.checkSettings(), regionScanner)))
+	u.settingsTabs.OnSelected = func(tab *container.TabItem) {
+		if tab.Content == general {
+			u.refreshStorageUsage()
+		}
+	}
 	return u.settingsTabs
+}
+
+func (u *application) storageUsageCard() fyne.CanvasObject {
+	database := widget.NewLabel("—")
+	logs := widget.NewLabel("—")
+	row := func(name string, value *widget.Label) fyne.CanvasObject {
+		return container.NewBorder(nil, nil, nil, value, widget.NewLabel(name))
+	}
+	u.refreshStorageUsage = func() {
+		if u.repo == nil {
+			return
+		}
+		usage, err := u.repo.StorageUsage()
+		if err != nil {
+			database.SetText("读取失败")
+			logs.SetText("读取失败")
+			return
+		}
+		database.SetText(storageSize(usage.DatabaseBytes))
+		logs.SetText(storageSize(usage.ExecutionLogBytes))
+	}
+	metrics := container.NewVBox(row("数据库总占用", database), row("执行日志占用", logs))
+	return section("存储占用", "数据库总量含执行日志和 SQLite 辅助文件。", metrics)
+}
+
+func storageSize(bytes int64) string {
+	if bytes < 1024 {
+		return fmt.Sprintf("%d B", bytes)
+	}
+	units := []string{"KiB", "MiB", "GiB", "TiB"}
+	size, unit := float64(bytes)/1024, 0
+	for size >= 1024 && unit < len(units)-1 {
+		size /= 1024
+		unit++
+	}
+	return fmt.Sprintf("%.2f %s", size, units[unit])
 }
 
 // Keep display controls compact and give theme information the remaining space.
