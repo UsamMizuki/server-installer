@@ -11,6 +11,7 @@ import (
 
 // Templates include saved credentials as requested; targets are supplied per run.
 type Template struct {
+	ID                                                          int64 `json:"-"`
 	Password, Passphrase                                        string
 	Name, Script, ScriptDir, AttachmentDir, User, KeyPath       string
 	Files                                                       []string

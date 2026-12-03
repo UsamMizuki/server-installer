@@ -41,10 +41,12 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	create := draft.taskPage()
 	u.templateDraft = draft
 	checkPage := u.checkPage()
-	titles := []string{"安装模板", "自定义安装", "创建模板", "执行进度", "Check", "执行记录", "设置"}
-	icons := []fyne.Resource{theme.HomeIcon(), theme.DocumentCreateIcon(), theme.ContentAddIcon(), theme.MediaPlayIcon(), theme.SearchIcon(), theme.HistoryIcon(), theme.SettingsIcon()}
-	pages := []fyne.CanvasObject{home, taskPage, create, executionPage, checkPage, historyPage, settingsPage}
-	for i, role := range []visualRegion{regionMenu, regionConfig, regionTerminal, regionExecution, regionScanner, regionJournal, regionMenu} {
+	plansPage, refreshPlans := u.installPlansPage()
+	const settingsIndex, plansIndex = 6, 7
+	titles := []string{"安装模板", "自定义安装", "创建模板", "执行进度", "Check", "执行记录", "设置", "安装计划与统计"}
+	icons := []fyne.Resource{theme.HomeIcon(), theme.DocumentCreateIcon(), theme.ContentAddIcon(), theme.MediaPlayIcon(), theme.SearchIcon(), theme.HistoryIcon(), theme.SettingsIcon(), theme.ListIcon()}
+	pages := []fyne.CanvasObject{home, taskPage, create, executionPage, checkPage, historyPage, settingsPage, plansPage}
+	for i, role := range []visualRegion{regionMenu, regionConfig, regionTerminal, regionExecution, regionScanner, regionJournal, regionMenu, regionJournal} {
 		pages[i] = themedRegion(pages[i], role)
 	}
 	buttons := make([]*actionButton, len(titles))
@@ -65,6 +67,11 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 		if index == 5 {
 			u.refreshHistoryFilter()
 		}
+		u.refreshInstallPlans = nil
+		if index == plansIndex {
+			u.refreshInstallPlans = refreshPlans
+			refreshPlans()
+		}
 		u.pages.Objects = []fyne.CanvasObject{pages[index]}
 		u.pages.Refresh()
 		for i, b := range buttons {
@@ -74,13 +81,12 @@ func (u *application) shell(taskPage, executionPage, historyPage, settingsPage f
 	}
 	nav := container.NewVBox()
 	var settingsEntry fyne.CanvasObject
-	for i, title := range titles {
-		index := i
-		buttons[i] = newActionButtonWithIcon(title, icons[i], func() { u.navigate(index) })
+	for _, i := range []int{0, plansIndex, 1, 2, 3, 4, 5, settingsIndex} {
+		buttons[i] = newActionButtonWithIcon(titles[i], icons[i], func() { u.navigate(i) })
 		buttons[i].Alignment = widget.ButtonAlignLeading
 		navThemes[i] = &navigationTheme{}
 		item := container.NewThemeOverride(buttons[i], navThemes[i])
-		if i == 6 {
+		if i == settingsIndex {
 			settingsEntry = item
 		} else {
 			nav.Add(item)

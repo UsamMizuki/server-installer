@@ -14,6 +14,7 @@ type Target struct {
 	Auth    Auth
 }
 type Job struct {
+	TemplateID                          int64
 	Name, Script, ScriptDir, RemoteBase string
 	Files                               []string
 	Targets                             []Target

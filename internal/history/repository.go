@@ -1,6 +1,7 @@
 package history
 
 import (
+	"database/sql"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 )
 
 const layout = time.RFC3339Nano
+const logChunkSize = 64 * 1024
 
 type Filter struct {
 	From, To time.Time
@@ -26,57 +28,68 @@ func (r *Repository) Save(rec task.Record) error {
 	}
 	defer tx.Rollback()
 	files, _ := json.Marshal(rec.Files)
-	_, err = tx.Exec("INSERT INTO tasks VALUES (?,?,?,?,?,?)", rec.ID, rec.Name, rec.Script, string(files), rec.Start.Format(layout), rec.End.Format(layout))
+	templateID := sql.NullInt64{Int64: rec.TemplateID, Valid: rec.TemplateID != 0}
+	_, err = tx.Exec("INSERT INTO tasks (id,name,script,files,start,end,template_id) VALUES (?,?,?,?,?,?,?)",
+		rec.ID, rec.Name, rec.Script, string(files), rec.Start.Format(layout), rec.End.Format(layout), templateID)
 	if err != nil {
 		return err
 	}
 	for _, s := range rec.Results {
-		if s.LogPath != "" {
-			s.Log = ""
-		}
-		_, err = tx.Exec("INSERT INTO results VALUES (?,?,?,?,?,?,?,?)", rec.ID, s.Address, string(s.State), s.Start.Format(layout), s.End.Format(layout), s.ExitCode, s.Error, s.Log)
+		_, err = tx.Exec("INSERT INTO results (task_id,address,state,start,end,exit_code,error) VALUES (?,?,?,?,?,?,?)",
+			rec.ID, s.Address, string(s.State), s.Start.Format(layout), s.End.Format(layout), s.ExitCode, s.Error)
 		if err != nil {
 			return err
 		}
-		if s.LogPath != "" {
-			f, e := os.Open(s.LogPath)
-			if e != nil {
-				if os.IsNotExist(e) && s.LogBytes == 0 {
-					continue
-				}
-				return e
-			}
-			buffer := make([]byte, 64*1024)
-			seq := 0
-			for {
-				n, re := io.ReadFull(f, buffer)
-				if n > 0 {
-					_, e = tx.Exec("INSERT INTO log_chunks VALUES (?,?,?,?)", rec.ID, s.Address, seq, buffer[:n])
-					if e != nil {
-						f.Close()
-						return e
-					}
-					seq++
-				}
-				if re == io.EOF || re == io.ErrUnexpectedEOF {
-					break
-				}
-				if re != nil {
-					f.Close()
-					return re
-				}
-			}
-			if e = f.Close(); e != nil {
-				return e
-			}
+		if err := saveResultLog(tx, rec.ID, s); err != nil {
+			return err
 		}
 	}
 	return tx.Commit()
 }
+
+func saveResultLog(tx *sql.Tx, id string, result task.Result) error {
+	if result.LogPath == "" {
+		if result.Log == "" {
+			return nil
+		}
+		return insertLogChunks(tx, id, result.Address, strings.NewReader(result.Log))
+	}
+	file, err := os.Open(result.LogPath)
+	if os.IsNotExist(err) && result.LogBytes == 0 {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	err = insertLogChunks(tx, id, result.Address, file)
+	closeErr := file.Close()
+	if err != nil {
+		return err
+	}
+	return closeErr
+}
+
+func insertLogChunks(tx *sql.Tx, id, address string, log io.Reader) error {
+	buffer := make([]byte, logChunkSize)
+	for seq := 0; ; seq++ {
+		n, err := io.ReadFull(log, buffer)
+		if n > 0 {
+			if _, err := tx.Exec("INSERT INTO log_chunks (task_id,address,seq,data) VALUES (?,?,?,?)", id, address, seq, buffer[:n]); err != nil {
+				return err
+			}
+		}
+		if err == io.EOF || err == io.ErrUnexpectedEOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
 func (r *Repository) List(f Filter) ([]task.Record, error)        { return r.list(f, true) }
 func (r *Repository) ListSummary(f Filter) ([]task.Record, error) { return r.list(f, false) }
 func (r *Repository) list(f Filter, logs bool) ([]task.Record, error) {
-	rows, err := r.db.Query("SELECT id,name,script,files,start,end FROM tasks ORDER BY start DESC")
+	rows, err := r.db.Query("SELECT id,name,script,files,start,end,COALESCE(template_id,0) FROM tasks ORDER BY start DESC")
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +97,7 @@ func (r *Repository) list(f Filter, logs bool) ([]task.Record, error) {
 	for rows.Next() {
 		var rec task.Record
 		var files, start, end string
-		if err = rows.Scan(&rec.ID, &rec.Name, &rec.Script, &files, &start, &end); err != nil {
+		if err = rows.Scan(&rec.ID, &rec.Name, &rec.Script, &files, &start, &end, &rec.TemplateID); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -209,12 +222,15 @@ func export(w io.Writer, records []task.Record, load func(string, string) (strin
 }
 
 func (r *Repository) Log(id, address string) (string, error) {
-	rows, err := r.db.Query("SELECT data FROM log_chunks WHERE task_id=? AND address=? ORDER BY seq", id, address)
+	rows, err := r.db.Query(`SELECT c.data FROM results r LEFT JOIN log_chunks c
+		ON c.task_id=r.task_id AND c.address=r.address WHERE r.task_id=? AND r.address=? ORDER BY c.seq`, id, address)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
+	found := false
 	for rows.Next() {
+		found = true
 		var data []byte
 		if err = rows.Scan(&data); err != nil {
 			rows.Close()
@@ -227,36 +243,28 @@ func (r *Repository) Log(id, address string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if b.Len() > 0 {
-		return b.String(), nil
+	if !found {
+		return "", sql.ErrNoRows
 	}
-	var text string
-	err = r.db.QueryRow("SELECT log FROM results WHERE task_id=? AND address=?", id, address).Scan(&text)
-	return text, err
+	return b.String(), nil
 }
 
-// LogPage reads at most a fixed page, including legacy single-TEXT records.
+// LogPage reads at most a fixed page of the stored output.
 func (r *Repository) LogPage(id, address string, offset, limit int) (string, int, error) {
 	var size int
-	err := r.db.QueryRow("SELECT COALESCE(SUM(length(data)),0) FROM log_chunks WHERE task_id=? AND address=?", id, address).Scan(&size)
+	err := r.db.QueryRow(`SELECT COALESCE(SUM(length(c.data)),0) FROM results r LEFT JOIN log_chunks c
+		ON c.task_id=r.task_id AND c.address=r.address WHERE r.task_id=? AND r.address=? GROUP BY r.task_id,r.address`, id, address).Scan(&size)
 	if err != nil {
 		return "", 0, err
 	}
-	if limit < 1 || limit > 64*1024 {
+	if limit < 1 || limit > logChunkSize {
 		limit = 32 * 1024
 	}
 	offset = max(0, min(offset, size))
-	if size == 0 {
-		err = r.db.QueryRow("SELECT length(CAST(log AS BLOB)) FROM results WHERE task_id=? AND address=?", id, address).Scan(&size)
-		if err != nil {
-			return "", 0, err
-		}
-		offset = max(0, min(offset, size))
-		var data []byte
-		err = r.db.QueryRow("SELECT substr(CAST(log AS BLOB),?,?) FROM results WHERE task_id=? AND address=?", offset+1, limit, id, address).Scan(&data)
-		return strings.ToValidUTF8(string(data), "�"), size, err
+	if offset == size {
+		return "", size, nil
 	}
-	first, last := offset/(64*1024), (offset+limit-1)/(64*1024)
+	first, last := offset/logChunkSize, (offset+min(limit, size-offset)-1)/logChunkSize
 	rows, err := r.db.Query("SELECT data FROM log_chunks WHERE task_id=? AND address=? AND seq BETWEEN ? AND ? ORDER BY seq", id, address, first, last)
 	if err != nil {
 		return "", 0, err
@@ -270,7 +278,7 @@ func (r *Repository) LogPage(id, address string, offset, limit int) (string, int
 		}
 		data = append(data, chunk...)
 	}
-	start := offset - first*64*1024
+	start := offset - first*logChunkSize
 	start = min(start, len(data))
 	data = data[start:min(len(data), start+limit)]
 	return strings.ToValidUTF8(string(data), "�"), size, rows.Err()

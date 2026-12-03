@@ -53,7 +53,7 @@ func TestPagesAndConfiguration(t *testing.T) {
 			t.Fatalf("step %d changed minimum from %v to %v", i, minimum, root.MinSize())
 		}
 	}
-	for i := 0; i < 7; i++ {
+	for i := 0; i < 8; i++ {
 		u.navigate(i)
 		if root.MinSize() != minimum {
 			t.Fatalf("page %d changed window minimum", i)

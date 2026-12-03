@@ -3,7 +3,6 @@ package ui
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 	"path/filepath"
 	"server-installer/internal/check"
@@ -59,16 +58,14 @@ func (u *application) checkSettings() fyne.CanvasObject {
 			return
 		}
 		target := original
-		dialog.ShowConfirm("删除 Check 命令", "删除“"+target+"”？", func(ok bool) {
-			if ok {
-				if err := check.Delete(file, target); err != nil {
-					u.err(err)
-					return
-				}
-				clear()
-				refresh()
+		newDeleteDialog(u.win, "删除 Check 命令", "删除「"+target+"」？", func() {
+			if err := check.Delete(file, target); err != nil {
+				u.err(err)
+				return
 			}
-		}, u.win)
+			clear()
+			refresh()
+		}).Show()
 	})
 	editor := container.NewBorder(widget.NewForm(widget.NewFormItem("名称", name), widget.NewFormItem("超时 / 秒", timeout)), container.NewHBox(save, newActionButton("新建 / 清空", clear), remove), nil, nil, body)
 	refresh()

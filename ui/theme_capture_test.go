@@ -145,7 +145,7 @@ func TestThemeCapture(t *testing.T) {
 		w.Resize(fyne.NewSize(1180, 780))
 	}
 	u.navigate(6)
-	d := dialog.NewConfirm("删除模板", "删除此模板？脚本文件不会被删除。", func(bool) {}, w)
+	d := newDeleteDialog(w, "删除模板", "删除此模板？脚本文件会保留。", func() {})
 	d.Show()
 	capture("08-confirm-dialog")
 	d.Hide()

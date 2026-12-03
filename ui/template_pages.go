@@ -78,15 +78,9 @@ func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) 
 			u.err(err)
 			return
 		}
-		persist := func() {
-			file := filepath.Join(u.data, "templates.json")
-			var err error
-			if u.editingName != "" {
-				err = templates.Replace(file, u.editingName, t)
-			} else {
-				err = templates.Save(file, t)
-			}
-			if err != nil {
+		repo := u.owner.repo
+		persist := func(id int64) {
+			if err := repo.SaveTemplate(id, t); err != nil {
 				u.err(err)
 				return
 			}
@@ -97,12 +91,12 @@ func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) 
 				u.owner.navigate(0)
 			}
 		}
-		if u.editingName != "" {
-			persist()
+		if u.editingTemplateID != 0 {
+			persist(u.editingTemplateID)
 			return
 		}
 
-		all, err := templates.List(filepath.Join(u.data, "templates.json"))
+		all, err := repo.Templates()
 		if err != nil {
 			u.err(err)
 			return
@@ -111,22 +105,22 @@ func (u *application) templateEditor(script, files, advanced fyne.CanvasObject) 
 			if old.Name == t.Name {
 				dialog.ShowConfirm("更新模板", "已存在同名模板，是否更新？", func(ok bool) {
 					if ok {
-						persist()
+						persist(old.ID)
 					}
 				}, u.win)
 				return
 			}
 		}
-		persist()
+		persist(0)
 	})
 	save.Importance = widget.HighImportance
-	if u.editingName != "" {
+	if u.editingTemplateID != 0 {
 		save.SetText("保存修改")
 	}
 	content := container.NewAppTabs(container.NewTabItem("基本信息", surface(form)), container.NewTabItem("脚本与附件", surface(container.NewBorder(script, nil, nil, nil, files))), container.NewTabItem("执行参数", surface(advanced)))
 	u.editorTabs = content
 	title := "创建安装模板"
-	if u.editingName != "" {
+	if u.editingTemplateID != 0 {
 		return container.NewVScroll(inset(container.NewVBox(content, save), scrollContentGutter))
 	}
 	return container.NewBorder(heading(title, "保存脚本、附件、认证及执行参数；不执行任务"), nil, nil, nil, container.NewVScroll(inset(container.NewVBox(content, save), scrollContentGutter)))
@@ -137,7 +131,7 @@ func (u *application) templateHome() fyne.CanvasObject {
 	count.Importance = widget.LowImportance
 	u.refreshHome = func() {
 		list.Objects = nil
-		all, err := templates.List(filepath.Join(u.data, "templates.json"))
+		all, err := u.repo.Templates()
 		if err != nil {
 			u.err(err)
 			return
@@ -156,15 +150,13 @@ func (u *application) templateHome() fyne.CanvasObject {
 			run := newActionButtonWithIcon("执行", theme.MediaPlayIcon(), func() { u.runTemplate(t) })
 			run.Importance = widget.HighImportance
 			remove := newActionButtonWithIcon("删除", theme.DeleteIcon(), func() {
-				dialog.ShowConfirm("删除模板", "删除“"+t.Name+"”？脚本文件不会被删除。", func(ok bool) {
-					if ok {
-						if err := templates.Delete(filepath.Join(u.data, "templates.json"), t.Name); err != nil {
-							u.err(err)
-							return
-						}
-						u.refreshHome()
+				newDeleteDialog(u.win, "删除模板", "删除「"+t.Name+"」？脚本文件会保留。", func() {
+					if err := u.repo.DeleteTemplate(t.ID); err != nil {
+						u.err(err)
+						return
 					}
-				}, u.win)
+					u.refreshHome()
+				}).Show()
 			})
 			remove.Importance = widget.LowImportance
 			title := newRoleLabel(t.Name, theme.ColorNamePrimary)
@@ -189,6 +181,9 @@ func (u *application) templateHome() fyne.CanvasObject {
 	header := container.NewBorder(nil, nil, nil, container.NewCenter(create), container.NewVBox(heading("安装模板", "复用部署配置，快速开始一次安装。"), count))
 	return container.NewBorder(header, nil, nil, nil, newVScroll(list))
 }
+
+const installDialogWidth, installDialogHeight = 660, 480
+
 func (u *application) runTemplate(t templates.Template) {
 	if u.active {
 		u.err(fmt.Errorf("已有任务运行中，请等待完成或先取消"))
@@ -213,6 +208,7 @@ func (u *application) runTemplate(t templates.Template) {
 			return
 		}
 		d.Hide()
+		j.TemplateID = t.ID
 		u.launch(j)
 	})
 	run.Importance = widget.HighImportance
@@ -220,19 +216,19 @@ func (u *application) runTemplate(t templates.Template) {
 	// Symmetric padding keeps the entire form centered; keep both actions in
 	// the same flow so a growing viewport cannot separate them vertically.
 	d = dialog.NewCustom("执行安装模板 · "+t.Name, "取消", container.NewVScroll(inset(content, scrollContentGutter)), u.win)
-	d.Resize(fyne.NewSize(660, 480))
+	d.Resize(fyne.NewSize(installDialogWidth, installDialogHeight))
 	d.Show()
 }
 
 func (u *application) resetTemplateForm() {
 	u.applyTemplate(templates.Template{Name: "新安装模板", User: "root", Concurrency: 5, MaxConcurrency: 32, ConnectSeconds: 30, ExecuteSeconds: 1800, Verify: true})
-	u.editingName = ""
+	u.editingTemplateID = 0
 	if u.editorTabs != nil {
 		u.editorTabs.SelectIndex(0)
 	}
 }
 func (u *application) editTemplate(t templates.Template) {
-	draft := &application{win: u.win, data: u.data, owner: u, templateMode: true, editingName: t.Name, overrides: map[string]config.Auth{}}
+	draft := &application{win: u.win, data: u.data, owner: u, templateMode: true, editingTemplateID: t.ID, overrides: map[string]config.Auth{}}
 	view := themedRegion(draft.taskPage(), regionConfig)
 	draft.applyTemplate(t)
 	d := dialog.NewCustom("编辑模板 · "+t.Name, "取消", view, u.win)

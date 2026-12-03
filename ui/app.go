@@ -37,7 +37,7 @@ type application struct {
 	uploadRows                                                                                                                            []task.UploadProgress
 	uploadEmpty                                                                                                                           *widget.Label
 	executionStats                                                                                                                        []*widget.Label
-	editingName                                                                                                                           string
+	editingTemplateID                                                                                                                     int64
 	onTemplateSaved                                                                                                                       func()
 	editorTabs                                                                                                                            *container.AppTabs
 	logScroll                                                                                                                             *container.Scroll
@@ -49,6 +49,7 @@ type application struct {
 	templateMode                                                                                                                          bool
 	owner                                                                                                                                 *application
 	refreshHome                                                                                                                           func()
+	refreshInstallPlans                                                                                                                   func()
 	authTabs                                                                                                                              *container.AppTabs
 	taskSteps                                                                                                                             *widget.Select
 	cancelAllButton, cancelHostButton, retryButton                                                                                        *actionButton
@@ -105,7 +106,7 @@ func Run() {
 	applyAppearance(a)
 	w := a.NewWindow("Server Installer · Linux 批量安装")
 	w.Resize(fyne.NewSize(960, 640))
-	repo, err := history.Open(filepath.Join(data, "history.db"))
+	repo, err := history.OpenApplication(data)
 	if err != nil {
 		dialog.ShowError(err, w)
 		w.ShowAndRun()
@@ -220,6 +221,9 @@ func (u *application) launch(j config.Job) {
 				u.active = false
 				if err == nil {
 					u.latestRecordID = rec.ID
+					if rec.TemplateID != 0 && u.refreshInstallPlans != nil {
+						u.refreshInstallPlans()
+					}
 				}
 				if u.startButton != nil {
 					u.startButton.Enable()

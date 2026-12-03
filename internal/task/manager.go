@@ -202,7 +202,7 @@ func (m *Manager) Start(j config.Job, e Executor, finished func(Record)) error {
 		for _, s := range m.spools {
 			s.Close()
 		}
-		rec := Record{ID: fmt.Sprintf("%d", start.UnixNano()), Name: j.Name, Script: filepath.Base(j.Script), Start: start, End: time.Now(), Results: m.Snapshot()}
+		rec := Record{ID: fmt.Sprintf("%d", start.UnixNano()), TemplateID: j.TemplateID, Name: j.Name, Script: filepath.Base(j.Script), Start: start, End: time.Now(), Results: m.Snapshot()}
 		for _, p := range j.Files {
 			rec.Files = append(rec.Files, filepath.Base(p))
 		}

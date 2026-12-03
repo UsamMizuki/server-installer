@@ -37,6 +37,7 @@ func (r Result) Terminal() bool {
 }
 
 type Record struct {
+	TemplateID       int64
 	ID, Name, Script string
 	Files            []string
 	Start, End       time.Time

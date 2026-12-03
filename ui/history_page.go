@@ -111,12 +111,10 @@ func (u *application) historyPage() fyne.CanvasObject {
 			return
 		}
 		id := u.selectedHistoryID
-		dialog.ShowConfirm("删除历史", "永久删除所选任务及日志？", func(ok bool) {
-			if ok {
-				u.err(u.repo.Delete(id))
-				filter()
-			}
-		}, u.win)
+		newDeleteDialog(u.win, "删除历史", "永久删除所选任务及日志？", func() {
+			u.err(u.repo.Delete(id))
+			filter()
+		}).Show()
 	})), nil, nil, split)
 }
 func (u *application) refreshHistory(f history.Filter) {
