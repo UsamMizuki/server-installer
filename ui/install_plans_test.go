@@ -141,7 +141,7 @@ func TestInstallPlanForm(t *testing.T) {
 		t.Fatal(err)
 	}
 	tabs.SelectIndex(0)
-	for _, text := range []string{"首批安装", today.Format(time.DateOnly) + " 至 " + today.Format(time.DateOnly), "安装模板", "目标台数", "已安装", "剩余台数", "19"} {
+	for _, text := range []string{"首批安装", today.Format(time.DateOnly) + " 至 " + today.Format(time.DateOnly), "安装模板", "完成进度", "目标台数", "已安装", "剩余台数", "19", "5%", "0%"} {
 		if !find(tabs.Selected().Content, func(obj fyne.CanvasObject) bool {
 			item, ok := obj.(*widget.Label)
 			return ok && item.Text == text
@@ -151,7 +151,11 @@ func TestInstallPlanForm(t *testing.T) {
 	}
 	planTitleCount := 0
 	var titleY, statsY float32
+	var progress []*thinProgress
 	find(tabs.Selected().Content, func(obj fyne.CanvasObject) bool {
+		if bar, ok := obj.(*thinProgress); ok {
+			progress = append(progress, bar)
+		}
 		if label, ok := obj.(*widget.Label); ok {
 			switch label.Text {
 			case "首批安装":
@@ -168,6 +172,33 @@ func TestInstallPlanForm(t *testing.T) {
 	}
 	if titleY >= statsY {
 		t.Fatal("plan title should appear above the statistics")
+	}
+	if len(progress) != 2 || progress[0].value != 0.05 || progress[1].value != 0 {
+		t.Fatalf("expected one of twenty completed for the first template and zero for the second")
+	}
+	renderer := test.WidgetRenderer(progress[0]).(*thinProgressRenderer)
+	if renderer.segments.Visible() || !renderer.fill.Visible() {
+		t.Fatal("default theme should use the rounded progress bar")
+	}
+	if err := (themeManager{app}).Select(cyberpunkThemeID); err != nil {
+		t.Fatal(err)
+	}
+	renderer.Refresh()
+	if !renderer.segments.Visible() || renderer.fill.Visible() {
+		t.Fatal("Cyberpunk theme did not switch to the segmented progress bar")
+	}
+	frame := renderer.segments.Generator(120, 12)
+	_, _, _, cornerAlpha := frame.At(0, 0).RGBA()
+	if cornerAlpha != 0 || frame.At(3, 5) != rgb(0xFCEE0A) || frame.At(12, 5) != rgb(0x0B1015) || frame.At(40, 5) != rgb(0x25313B) {
+		t.Fatal("Cyberpunk progress is missing the cut corner or requested colors")
+	}
+	progress[0].setFrame(0.6, 0.5)
+	frame = renderer.segments.Generator(120, 12)
+	if frame.At(36, 5) != rgb(0x42D9E8) {
+		t.Fatal("Cyberpunk progress is missing the cyan scan highlight")
+	}
+	if err := (themeManager{app}).Select(defaultThemeID); err != nil {
+		t.Fatal(err)
 	}
 	if find(tabs.Selected().Content, func(obj fyne.CanvasObject) bool {
 		_, ok := obj.(*actionButton)

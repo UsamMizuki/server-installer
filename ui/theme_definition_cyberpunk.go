@@ -40,6 +40,10 @@ func init() {
 	}
 	colors[theme.ColorNamePlaceHolder] = cyberpunkPalette.onSurfaceVariant
 	colors[themes.Activity] = cyberCyan
+	colors[themes.PlanProgressBackground] = rgb(0x0B1015)
+	colors[themes.PlanProgressFill] = rgb(0xFCEE0A)
+	colors[themes.PlanProgressHighlight] = rgb(0x42D9E8)
+	colors[themes.PlanProgressTrack] = rgb(0x25313B)
 	colors[themes.TerminalBackground] = rgb(0x0C1117)
 	colors[themes.NavigationForeground] = cyberRed
 	colors[themes.NavigationActiveForeground] = cyberCyan
@@ -75,7 +79,7 @@ func init() {
 	v := themes.Variant{Colors: colors, Sizes: sizes, Regions: regions}
 	mustRegisterTheme(themes.Definition{ID: cyberpunkThemeID, Name: "Cyberpunk 2077", PreviewText: "Cyberpunk 2077", DarkOnly: true, Light: v, Dark: v,
 		Description: "深色背景搭配霓虹强调色、切角轮廓与终端风格，呈现赛博朋克视觉。",
-		Style:       themes.Style{PanelFrame: true, ButtonOutline: true, LogHeader: true, ColorizeStatus: true, ColorizeLogs: true, CompactProgress: true, TitleSize: 24},
+		Style:       themes.Style{PanelFrame: true, ButtonOutline: true, LogHeader: true, ColorizeStatus: true, ColorizeLogs: true, CompactProgress: true, SegmentedPlanProgress: true, TitleSize: 24},
 		Icons:       icons, Fonts: map[themes.FontRole]themes.Source{themes.Monospace: source("JetBrainsMono-Regular.ttf"), themes.Title: source("Rajdhani-SemiBold.ttf")},
 		Textures: map[themes.TextureRole]themes.Source{themes.CornerTop: source("cut-top.svg"), themes.CornerBottom: source("cut-bottom.svg")},
 	})

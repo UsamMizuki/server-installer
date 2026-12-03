@@ -34,6 +34,10 @@ const (
 	PanelBorder                fyne.ThemeColorName = "installer.panel.border"
 	PanelShadow                fyne.ThemeColorName = "installer.panel.shadow"
 	Activity                   fyne.ThemeColorName = "installer.activity"
+	PlanProgressBackground     fyne.ThemeColorName = "installer.planProgress.background"
+	PlanProgressFill           fyne.ThemeColorName = "installer.planProgress.fill"
+	PlanProgressHighlight      fyne.ThemeColorName = "installer.planProgress.highlight"
+	PlanProgressTrack          fyne.ThemeColorName = "installer.planProgress.track"
 	SecondaryText              fyne.ThemeColorName = "installer.secondaryText"
 	TerminalBackground         fyne.ThemeColorName = "installer.terminal.background"
 	NavigationBackground       fyne.ThemeColorName = "installer.navigation.background"
@@ -74,6 +78,7 @@ type Variant struct {
 type Style struct {
 	PanelFrame, ButtonOutline, LogHeader          bool
 	ColorizeStatus, ColorizeLogs, CompactProgress bool
+	SegmentedPlanProgress                         bool
 	TitleSize                                     float32
 }
 

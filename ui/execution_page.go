@@ -6,6 +6,7 @@ import (
 
 	"fyne.io/fyne/v2/container"
 
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"os"
 	"reflect"
@@ -21,7 +22,7 @@ func (u *application) initExecution() {
 	u.summary.Truncation = fyne.TextTruncateEllipsis
 	u.detail = widget.NewLabel("")
 	u.detail.Wrapping = fyne.TextWrapWord
-	u.overallMini = newThinProgress()
+	u.overallMini = newThinProgress(theme.ColorNameInputBackground, theme.ColorNamePrimary)
 	u.uploadEmpty = widget.NewLabel("无附件")
 	u.uploadList = newSpacedList(func() int { return len(u.uploadRows) }, func() fyne.CanvasObject {
 		label := widget.NewLabel("")

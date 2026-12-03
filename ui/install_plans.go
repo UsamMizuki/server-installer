@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -22,9 +23,14 @@ func (u *application) installPlansPage() (fyne.CanvasObject, func()) {
 	management, refreshManagement := u.installPlanManagement()
 	historyTab := container.NewTabItem("历史安装计划", management)
 	tabs := container.NewAppTabs(currentTab, historyTab)
+	var animation *fyne.Animation
 	refresh := func() {
+		if animation != nil {
+			animation.Stop()
+			animation = nil
+		}
 		if tabs.Selected() == currentTab {
-			u.refreshCurrentInstallPlans(current)
+			animation = u.refreshCurrentInstallPlans(current)
 		} else {
 			refreshManagement()
 		}
@@ -33,14 +39,20 @@ func (u *application) installPlansPage() (fyne.CanvasObject, func()) {
 	return tabs, refresh
 }
 
-func (u *application) refreshCurrentInstallPlans(list *fyne.Container) {
+func (u *application) refreshCurrentInstallPlans(list *fyne.Container) *fyne.Animation {
 	plans, err := u.repo.InstallPlans()
 	if err != nil {
 		u.err(err)
-		return
+		return nil
 	}
 	today := time.Now().Format(time.DateOnly)
 	table := container.NewVBox()
+	type progressTarget struct {
+		bar      *thinProgress
+		percent  *widget.Label
+		fraction float64
+	}
+	var progress []progressTarget
 	for _, plan := range plans {
 		if planPeriod(plan, today) != currentPlan {
 			continue
@@ -48,7 +60,7 @@ func (u *application) refreshCurrentInstallPlans(list *fyne.Container) {
 		counts, err := u.repo.InstalledCounts(plan, time.Local)
 		if err != nil {
 			u.err(err)
-			return
+			return nil
 		}
 		title := widget.NewLabelWithStyle(plan.Name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 		title.Wrapping = fyne.TextWrapWord
@@ -58,29 +70,56 @@ func (u *application) refreshCurrentInstallPlans(list *fyne.Container) {
 			table.Add(widget.NewSeparator())
 		}
 		table.Add(container.NewBorder(nil, nil, nil, dates, title))
-		table.Add(installProgressRow("安装模板", "目标台数", "已安装", "剩余台数"))
+		progressHeader := widget.NewLabelWithStyle("完成进度", fyne.TextAlignCenter, fyne.TextStyle{})
+		table.Add(installProgressRow("安装模板", progressHeader, "目标台数", "已安装", "剩余台数"))
 		for _, target := range plan.Targets {
 			installed := counts[target.TemplateID]
 			remaining := max(0, target.Count-installed)
-			table.Add(installProgressRow(installTargetName(target),
+			bar := newThinProgress(colorPanelBorder, colorActivity)
+			bar.plan = true
+			percent := widget.NewLabelWithStyle("100%", fyne.TextAlignTrailing, fyne.TextStyle{Bold: true})
+			percentSize := percent.MinSize()
+			percent.SetText("0%")
+			indicator := container.NewBorder(nil, nil, nil, container.NewGridWrap(percentSize, percent), bar)
+			fraction := float64(min(installed, target.Count)) / float64(target.Count)
+			progress = append(progress, progressTarget{bar, percent, fraction})
+			table.Add(installProgressRow(installTargetName(target), indicator,
 				fmt.Sprint(target.Count), fmt.Sprint(installed), fmt.Sprint(remaining)))
 		}
 	}
 	list.RemoveAll()
 	if len(table.Objects) == 0 {
 		list.Add(surface(widget.NewLabel("今天没有生效的安装计划")))
-		return
+		return nil
 	}
 	list.Add(surface(inset(table, 8)))
+	animation := fyne.NewAnimation(850*time.Millisecond, func(frame float32) {
+		for _, target := range progress {
+			value := target.fraction * float64(frame)
+			target.bar.setFrame(value, frame)
+			number := int(math.Round(value * 100))
+			if value < 1 {
+				number = min(99, number)
+			}
+			text := fmt.Sprintf("%d%%", number)
+			if target.percent.Text != text {
+				target.percent.SetText(text)
+			}
+		}
+	})
+	animation.Curve = fyne.AnimationEaseOut
+	animation.Start()
+	return animation
 }
 
-func installProgressRow(name, target, installed, remaining string) fyne.CanvasObject {
+func installProgressRow(name string, progress fyne.CanvasObject, target, installed, remaining string) fyne.CanvasObject {
 	label := widget.NewLabel(name)
 	label.Wrapping = fyne.TextWrapWord
 	goal := widget.NewLabelWithStyle(target, fyne.TextAlignCenter, fyne.TextStyle{})
 	done := widget.NewLabelWithStyle(installed, fyne.TextAlignCenter, fyne.TextStyle{})
 	left := widget.NewLabelWithStyle(remaining, fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
-	return container.NewGridWithColumns(2, label, container.NewGridWithColumns(3, goal, done, left))
+	return container.NewGridWithColumns(2, container.NewGridWithColumns(2, label, progress),
+		container.NewGridWithColumns(3, goal, done, left))
 }
 
 type installPlanPeriod int
